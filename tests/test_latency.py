@@ -342,7 +342,8 @@ def test_unit_colours_follow_config(tmp_path):
     both = latency.render_percentiles(averages, config, MB1, strategies=["base", "1a"], threads=[1, 2])
     marker = both.axes[0].containers[0]
     assert to_rgba(marker.lines[0].get_color()) == to_rgba("#654321")
-    assert both.axes[0].get_lines()[-1].get_color() == "#123456"
+    assert [l for l in both.axes[0].get_lines() if l.get_linestyle() != "--"][-1].get_color() == "#123456"
+    assert both.axes[0].get_lines()[-1].get_color() == "#654321"  # Base's dashed reference line, in Base's colour
 
 
 def test_spec_lone_interval_draws_an_error_bar(tmp_path, monkeypatch, capsys):
@@ -787,8 +788,8 @@ def test_integration_ecdf_is_saved_in_the_run_paths(tmp_path):
 
 
 def _drawn(fig):
-    """Everything a figure draws: line data and band vertices, per axes."""
-    return [([(l.get_xdata().tolist(), l.get_ydata().tolist()) for l in ax.get_lines()],
+    """Everything a figure draws: line data (Base's dashed reference line left out) and band vertices, per axes."""
+    return [([(l.get_xdata().tolist(), l.get_ydata().tolist()) for l in ax.get_lines() if l.get_linestyle() != "--"],
              [b.get_paths()[0].vertices.tolist() for b in bands(ax)], ax.get_ylim(), ax.get_title())
             for ax in fig.axes], fig._suptitle.get_text()
 

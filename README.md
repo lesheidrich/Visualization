@@ -102,6 +102,14 @@ strategy identifiers (trimmed lowercase, with a final `.0` removed), not labels.
 results. Older compare folders keep the legend wording of their time. The latency plots show `ci.method: t`. `preview_gc_time` is an older preview
 with an automatic y-axis; the real `gc_time_pct` plots are in `2026-11-03_09-05-42_gc_pauses`.
 
+## Base reference line
+
+Every throughput plot (`thrpt_<benchmark>_avg` and each per-rerun plot) draws a dashed horizontal line across the whole x axis at
+Base's N = 1 value in that plot: the rerun's score on a per-rerun plot, the mean of reruns on `_avg`. The line has alpha 0.6 and
+Base's colour (the colour rule of its bar), sits behind the bars and error bars, and has no legend entry and no text. The Base bar
+stays. The latency percentile vs N plot has the same line in each panel (see the latency section). A plot without Base, for
+example with `strategies.exclude: [base]`, has no line and gives no warning. Speedup, GC, compare, spectrum and ECDF plots have none.
+
 ## Output names
 
 Each run writes to `out/YYYY-MM-DD_HH-MM-SS_<feature>/` (UTC, to the second), where the feature
@@ -364,13 +372,19 @@ requested or has no `batch_fill` mean, no file is written. The plot has no notes
 - `latency_<benchmark>_spectrum`: one panel per thread count, one line per strategy. The x axis places a percentile at
   minus log10 of one minus its fraction and ends at 99.9, where the samples still give a solid interval. The spectrum leaves out `p99_99` and `p100`; the tables and the ECDF plot hold them; `p100` is the single slowest call of a rerun, so one spike swings its interval. A lone interval whose neighbours have none is an error bar here too.
 - `latency_<benchmark>_percentiles`: panels `p50`, `p95` and `p99` against BlobShuffle threads. A strategy with one thread count,
-  such as Base, is a marker with an error bar, and so is a lone interval whose neighbours have none.
+  such as Base, is a marker with an error bar, and so is a lone interval whose neighbours have none. Each panel also has a dashed
+  horizontal line across the whole axis at Base's mean of reruns at N = 1 for that percentile (alpha 0.6, Base's colour, behind
+  lines and bands, no legend entry, no text). A panel without Base, or with a Base mean that is not positive, has no line.
+  The spectrum and ECDF plots have no such line.
 - `latency_<benchmark>_ecdf`: an ECDF-style plot after Figure 5 of Henning et al. (arXiv 2504.11826), one panel per thread count
   and one line per strategy. Latency (ns per op) is across on a linear axis, the percentile up on a linear axis from 50 to 100.
   Straight lines join the mean of reruns at `p50`, `p90`, `p95`, `p99`, `p99_9`, `p99_99` and `p100`, with no smoothing. Bands run
   sideways between the low and high columns of `ci.method` at alpha 0.3, and a lone interval is a horizontal error bar. It is not a
   true ECDF: the ledger holds only these fixed percentiles, not raw samples. The x axis runs from the lowest mean to the highest,
   with 5% padding and not below zero; interval ends do not widen it, so a band past the edge is cut off; a low end below zero is drawn at zero and warns once per group and percentile, and the table keeps the true value.
+  The figure is the larger of the configured width and 4 inches per panel wide and two thirds of the configured height tall
+  (`plot.figsize: [12, 6]` with five panels gives 20 by 4 inches). The legend is centred below the panels in one row; the other
+  latency plots keep their size and the legend on the right.
 
 The spectrum and percentile vs N plots show the mean of reruns on a shared log y axis, with lines at alpha 1 and bands at alpha 0.3 from the method `ci.method`
 chooses; the title names it. There are no per-rerun plots. The axis bottom is the lowest mean divided by 1.25 and the top is the highest mean or upper

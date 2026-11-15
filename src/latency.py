@@ -24,6 +24,10 @@ ECDF_PADDING = 0.05
 UNIT = "ns/op"
 UNIT_FACTORS = {"ns/op": 1, "us/op": 1_000, "ms/op": 1_000_000, "s/op": 1_000_000_000}
 LINE_ALPHA = 1
+REFERENCE_ALPHA = 0.6
+BASE = "base"
+ECDF_PANEL_WIDTH = 4.0  # inches per panel, at least
+ECDF_HEIGHT_FACTOR = 2 / 3
 BAND_ALPHA = 0.3
 LIMIT_FACTOR = 1.25
 REQUIRED = {"strategy", "benchmark_short", "mode", "rerun", "threads_blobshuffle", "score_unit", *PERCENTILES}
@@ -239,15 +243,32 @@ def _finish(fig, axes, config, strategies, palette, present, title, drawn, ylabe
     return _legend(fig, config, strategies, palette, present)
 
 
-def _legend(fig, config, strategies, palette, present):
+def _legend(fig, config, strategies, palette, present, below=False):
     from matplotlib.lines import Line2D
 
     handles = [Line2D([], [], color=_colour(config, s, k, palette), marker="o", markersize=4, linewidth=1.8,
                       label=config.labels.get(s, s))
                for k, s in enumerate(strategies) if s in present]
     fig.tight_layout()
-    fig.legend(handles=handles, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    if below:  # one row, centred under the panels; saving with bbox_inches="tight" keeps it in the file
+        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=max(len(handles), 1))
+    else:
+        fig.legend(handles=handles, loc="center left", bbox_to_anchor=(1.0, 0.5))
     return fig
+
+
+def _base_line(ax, averages, config, strategies, palette, column):
+    """Dashed line across the axis at Base's mean of reruns at N = 1; none without Base or a positive mean."""
+    if BASE not in strategies:
+        return
+    data = averages[averages["strategy"].eq(BASE) & averages["threads_blobshuffle"].eq(1)]
+    if data.empty:
+        return
+    value = float(data[column].iloc[0])
+    if not value > 0:  # also false for a blank value
+        return
+    ax.axhline(value, color=_colour(config, BASE, strategies.index(BASE), palette), linestyle="--",
+               alpha=REFERENCE_ALPHA, zorder=1)
 
 
 def render_spectrum(averages, config, benchmark, *, strategies, threads):
@@ -295,7 +316,7 @@ def render_ecdf(averages, config, benchmark, *, strategies, threads):
 
     width, height = config.figsize
     fig, axes = plt.subplots(1, len(threads), sharex=True, sharey=True, squeeze=False,
-                             figsize=(max(width, 3.2 * len(threads)), height))
+                             figsize=(max(width, ECDF_PANEL_WIDTH * len(threads)), height * ECDF_HEIGHT_FACTOR))
     axes = axes[0]
     palette = matplotlib.colormaps["tab10"]
     columns = tuple(ECDF_FRACTIONS)
@@ -324,7 +345,7 @@ def render_ecdf(averages, config, benchmark, *, strategies, threads):
     axes[0].set_ylabel("Percentile")
     title = f"{benchmark} — latency ECDF, mean of reruns"
     fig.suptitle(f"{title}\nBands: {method_title(config.ci_method)}" if drawn else title)
-    return _legend(fig, config, strategies, palette, present)
+    return _legend(fig, config, strategies, palette, present, below=True)
 
 
 def render_percentiles(averages, config, benchmark, *, strategies, threads):
@@ -360,6 +381,7 @@ def render_percentiles(averages, config, benchmark, *, strategies, threads):
             else:
                 ax.plot(x, means, marker="o", markersize=4, linewidth=1.8, color=colour, alpha=LINE_ALPHA, zorder=3)
                 drawn = _draw_interval(ax, x, means, lows, highs, colour) or drawn
+        _base_line(ax, averages, config, strategies, palette, column)
         ax.set_title(column)
         ax.set_xticks(threads)
         ax.set_xlabel("BlobShuffle threads")

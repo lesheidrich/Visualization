@@ -12,6 +12,7 @@ from .utils import (AVERAGE_PART, file_names, load_ledger, normalize_throughput,
 
 
 LEDGER_BOUNDS = "ledger confidence bounds"
+REFERENCE_ALPHA = 0.6
 LEDGER_LEVEL = "99.9%"  # JMH's confidence level, per the ledger's legend.
 
 
@@ -89,6 +90,11 @@ def render(table, config, title, *, strategies=None, threads=None):
             err = np.maximum(np.vstack([valid["score"] - valid[low_col], valid[high_col] - valid["score"]]), 0)
             ax.errorbar(x[complete.to_numpy()], valid["score"], yerr=err, fmt="none",
                         color="#444", elinewidth=1.5, capsize=4, zorder=3)
+    base = table[table["strategy"].eq("base") & table["threads_blobshuffle"].eq(1)]
+    if "base" in strategies and len(base) and np.isfinite(base["score"].iloc[0]):
+        # Base's N = 1 value across the whole axis, below the bars; same colour rule as its bar, no legend entry.
+        ax.axhline(base["score"].iloc[0], color=config.colors.get("base", palette(strategies.index("base") % 10)),
+                   linestyle="--", alpha=REFERENCE_ALPHA, zorder=1)
     ax.set_xticks(np.arange(len(threads)), threads)
     ax.set_xlabel("BlobShuffle threads")
     ax.set_ylabel("Throughput (ops/s)")

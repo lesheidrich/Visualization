@@ -28,8 +28,8 @@ We never average CI bounds.
 
 | # | Feature | Part | Status | Notes |
 |---|---|---|---|---|
-| 1 | Throughput | Plot per rerun | ✓ | `uv run thrpt`. Error bars are the ledger CI of that rerun. |
-| | | Plot across reruns | ✓ | Bars are the mean of reruns. Error bars follow `ci.method`: the 95% t interval (`t_low`, `t_high`, default) or the resampled CI (`ci_low`, `ci_high`). The CSV holds both. |
+| 1 | Throughput | Plot per rerun | ✓ | `uv run thrpt`. Error bars are the ledger CI of that rerun. A dashed Base reference line (alpha 0.6, Base's colour) at that rerun's Base score (`add-base-reference-line`). |
+| | | Plot across reruns | ✓ | Bars are the mean of reruns. Error bars follow `ci.method`: the 95% t interval (`t_low`, `t_high`, default) or the resampled CI (`ci_low`, `ci_high`). The CSV holds both. A dashed Base reference line (alpha 0.6, Base's colour) at Base's mean of reruns at N = 1 (`add-base-reference-line`). |
 | 2 | GC and co | One table | See below | `uv run gc`. |
 | | | Plots from that table | See below | |
 | 3 | Speedup | Plot per rerun | ✓ | `uv run speedup`. Values only, no CI possible. |
@@ -38,7 +38,7 @@ We never average CI bounds.
 | | | Plot of the ratio | ✓ | Done: `uv run compare` also saves `compare_<benchmark>_ratio` (`add-compare-plot`): per thread count a dot at `logt_ratio`, a thick bar for the equivalence interval, a thin bar for the difference interval, and lines at 1 and at the margin. Drawn from the same table; the CSV is unchanged. |
 
 | 5 | Tail latency | Two tables | ✓ | `uv run latency` (`add-tail-latency`). Per rerun, and mean of reruns with both CI methods, from `sample` rows. |
-| | | Three plots | ✓ | Percentile spectrum per thread count up to 99.9, `p50`, `p95`, `p99` against threads (log axis, line alpha 1, bands of `ci.method` at alpha 0.3), and an ECDF-style plot (`add-latency-ecdf`): linear latency across, percentile 50 to 100 up, mean of reruns at `p50` to `p100`, sideways bands. Not a true ECDF: fixed percentiles only. |
+| | | Three plots | ✓ | Percentile spectrum per thread count up to 99.9, `p50`, `p95`, `p99` against threads (log axis, line alpha 1, bands of `ci.method` at alpha 0.3), and an ECDF-style plot (`add-latency-ecdf`): linear latency across, percentile 50 to 100 up, mean of reruns at `p50` to `p100`, sideways bands. Not a true ECDF: fixed percentiles only. The ECDF figure is max(config width, 4 in per panel) by two thirds of the config height (20 by 4 for five panels) with the legend centred below in one row. The `p50`, `p95`, `p99` against threads plot also draws a dashed Base line per panel at Base's mean for that percentile (`add-base-reference-line`); spectrum and ECDF do not. |
 
 **Excluded strategy:** on 2026-11-03 the owner said "we're removing 2_0 from visualization". S2_0 (ledger key `2null`) is set in `config.yaml` as `strategies.exclude: [2null]`, so none of the four commands draws or tabulates it. `total_reruns` then counts only reruns of the kept strategies, so a rerun or thread count held only by S2_0 disappears; neither happens in `docs/raw3.csv`. The ledger keeps its rows, and the other strategies keep their values.
 
