@@ -618,6 +618,28 @@ def test_unit_ecdf_band_runs_sideways_with_the_chosen_method(tmp_path, monkeypat
         assert fig._suptitle.get_text() == f"{MB1} — latency ECDF, mean of reruns\nBands: {title}"
 
 
+def test_unit_ecdf_band_pairs_each_fraction_with_its_own_interval(tmp_path, monkeypatch, capsys):
+    # Every percentile gets a different spread, so a band paired with the wrong fraction would show.
+    spreads = (10, 20, 40, 80, 160, 320, 640)
+    rows = [row("1a", 1, f"{i + 1:02d}", tuple(1000 + 100 * k + sign * d for k, d in enumerate(spreads)))
+            for i, sign in enumerate((-1, 0, 1))]
+    for method in ("t", "resampled"):
+        _, folder, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows, method=method)
+        avg = read_csv(folder / f"latency_{MB1}_avg.csv").iloc[0]
+        low_col, high_col = ("t_low", "t_high") if method == "t" else ("ci_low", "ci_high")
+        vertices = bands(figures[ECDF].axes[0])[0].get_paths()[0].vertices
+        for column, fraction in latency.ECDF_FRACTIONS.items():
+            at = vertices[np.isclose(vertices[:, 1], fraction, rtol=0, atol=1e-12)][:, 0]
+            low, high = float(avg[f"{column}_{low_col}"]), float(avg[f"{column}_{high_col}"])
+            assert low < high
+            assert float(at.min()) == pytest.approx(max(low, 0), rel=1e-9), (method, column)
+            assert float(at.max()) == pytest.approx(high, rel=1e-9), (method, column)
+
+
+def test_unit_cli_help_names_the_ecdf_plot():
+    assert "ECDF" in cli.COMMANDS["latency"]
+
+
 def test_spec_ecdf_no_interval_has_no_band_and_no_method_in_title(tmp_path, monkeypatch, capsys):
     _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 1, 1]))
     fig = figures[ECDF]

@@ -23,7 +23,7 @@ Changes the thesis will need, to deal with later. Nothing here has been applied.
 
 The research agent read these. They have not been rechecked by hand. Kalibera & Jones and Georges et al. say nothing about latency percentiles.
 
-To state in the methods: values near 26 to 30 ns are close to the cost of the timer (Shipilev 2014, a blog, measured on other machines), so they aren't exact. JMH's sample mode samples calls, and may miss pauses. The spectrum stops at 99.9 (too few samples beyond it for a solid interval) and only the tables hold `p99_99` and `p100`; `p100`: it is the single slowest call of a rerun, so one spike swings its interval. No source covers averaging it across reruns either. The spectrum's log y axis is our choice: Zhao et al. Fig 5 uses a linear y axis.
+To state in the methods: values near 26 to 30 ns are close to the cost of the timer (Shipilev 2014, a blog, measured on other machines), so they aren't exact. JMH's sample mode samples calls, and may miss pauses. The spectrum stops at 99.9 (too few samples beyond it for a solid interval) and leaves out `p99_99` and `p100`, which the tables and the ECDF plot hold; `p100`: it is the single slowest call of a rerun, so one spike swings its interval. No source covers averaging it across reruns either. The spectrum's log y axis is our choice: Zhao et al. Fig 5 uses a linear y axis.
 
 ## 2. Reruns as the replicates
 

@@ -362,7 +362,7 @@ requested or has no `batch_fill` mean, no file is written. The plot has no notes
 - `latency_<benchmark>_avg.csv`: per strategy and thread count, the mean of reruns of each percentile, with `<p>_t_low`,
   `<p>_t_high`, `<p>_ci_low` and `<p>_ci_high`. Bootstrap seeds come from benchmark, strategy, threads and `latency_<p>`.
 - `latency_<benchmark>_spectrum`: one panel per thread count, one line per strategy. The x axis places a percentile at
-  minus log10 of one minus its fraction and ends at 99.9, where the samples still give a solid interval. `p99_99` and `p100` are in the tables only; `p100` is the single slowest call of a rerun, so one spike swings its interval. A lone interval whose neighbours have none is an error bar here too.
+  minus log10 of one minus its fraction and ends at 99.9, where the samples still give a solid interval. The spectrum leaves out `p99_99` and `p100`; the tables and the ECDF plot hold them; `p100` is the single slowest call of a rerun, so one spike swings its interval. A lone interval whose neighbours have none is an error bar here too.
 - `latency_<benchmark>_percentiles`: panels `p50`, `p95` and `p99` against BlobShuffle threads. A strategy with one thread count,
   such as Base, is a marker with an error bar, and so is a lone interval whose neighbours have none.
 - `latency_<benchmark>_ecdf`: an ECDF-style plot after Figure 5 of Henning et al. (arXiv 2504.11826), one panel per thread count
