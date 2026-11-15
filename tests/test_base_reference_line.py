@@ -189,10 +189,11 @@ def test_feature_thrpt_raw3(tmp_path, monkeypatch):
         if part == "avg":
             table = averages[averages["benchmark_short"].eq(benchmark)]
         else:
-            table = observations[observations["benchmark_short"].eq(benchmark) & observations["rerun"].astype(str).str.contains(part[1:])]
+            table = observations[observations["benchmark_short"].eq(benchmark) & pd.to_numeric(observations["rerun"]).eq(int(part[1:]))]
         base = table[table["strategy"].eq("base") & table["threads_blobshuffle"].eq(1)]["score"]
+        assert len(base) == 1  # exactly this rerun (r1 must not also match r10)
         (line,) = dashed(fig.axes[0])
-        assert line.get_ydata()[0] == pytest.approx(base.iloc[0] if part == "avg" else base.mean())
+        assert line.get_ydata()[0] == pytest.approx(base.iloc[0])
     # Tables are byte-identical to what the table code alone writes.
     for path in (p for p in paths if p.suffix == ".csv" and p.name.endswith("_avg.csv")):
         benchmark = next(b for b in config.benchmarks if b in path.name)
@@ -254,7 +255,6 @@ def test_unit_percentile_non_positive_base_mean_gives_no_line_for_that_panel(tmp
     rows += [sample_row("1a", 2, r) for r in ("01", "02", "03")]
     with pytest.warns(UserWarning):
         fig, _, _ = latency_render(tmp_path, rows)
-        # one more call inside the warning scope is not needed: the render itself does not warn
     assert [len(dashed(ax)) for ax in fig.axes] == [0, 1, 1]
 
 
