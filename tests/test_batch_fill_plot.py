@@ -138,9 +138,9 @@ def test_scenario_labels(tmp_path, monkeypatch, capsys):
     fig = figures[STEM]
     ax = fig.axes[0]
     assert len(fig.axes) == 1
-    assert ax.get_xlabel() == "BlobShuffle threads"
+    assert ax.get_xlabel() == "Threads (num)"
     assert ax.get_ylabel() == YLABEL
-    assert ax.get_title() == f"{MB2} — batch_fill, mean of reruns\nError bars: 95% t interval of reruns"
+    assert ax.get_title() == f"MB2 (with finalization) — batch fill\nwith 95% t-interval error bars across reruns"
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1"]
     assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Base", "S1_A"]
     assert len(ax.texts) == 0 and len(fig.texts) == 0
@@ -150,7 +150,7 @@ def test_scenario_labels(tmp_path, monkeypatch, capsys):
 
 def test_title_has_no_error_bar_line_without_error_bars(tmp_path, monkeypatch, capsys):
     _, _, _, figures, _ = run_gc(tmp_path, monkeypatch, capsys, group("base", 1, [0.9, 0.9, 0.9]))
-    assert figures[STEM].axes[0].get_title() == f"{MB2} — batch_fill, mean of reruns"
+    assert figures[STEM].axes[0].get_title() == f"MB2 (with finalization) — batch fill"
 
 
 # ------------------------------------------------------------------ Requirement: error bars
@@ -296,8 +296,8 @@ def test_render_alloc_has_no_top_rule(tmp_path, monkeypatch, capsys):
                            gc_alloc_rate_norm=str(v)) for i, v in ((1, 0.4), (2, 0.5), (3, 0.6))]
     _, _, _, figures, _ = run_gc(tmp_path, monkeypatch, capsys, rows, benchmarks=(MB1,))
     ax = figures[f"gc_{MB1}_gc_alloc_rate_norm"].axes[0]
-    assert ax.get_ylim()[1] < 1 and ax.get_ylabel() == "gc_alloc_rate_norm (B/op)"
-    assert ax.get_title().startswith(f"{MB1} \u2014 gc_alloc_rate_norm, mean of reruns")
+    assert ax.get_ylim()[1] < 1 and ax.get_ylabel() == "gc_alloc_rate_norm (bytes/op)"
+    assert ax.get_title().startswith(f"MB1 (without finalization) \u2014 GC allocation rate (norm)")
 
 
 def test_formats_follow_configuration(tmp_path, monkeypatch, capsys):

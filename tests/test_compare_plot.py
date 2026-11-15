@@ -116,15 +116,16 @@ def test_unit_thread_counts_are_sorted_with_even_positions_and_tick_labels(tmp_p
 def test_unit_labels_title_scale_and_no_extra_text(tmp_path):
     fig, _ = draw(ledger(five()), tmp_path)
     ax = fig.axes[0]
-    assert ax.get_xlabel() == "BlobShuffle threads"
+    assert ax.get_xlabel() == "Threads (num)"
     assert ax.get_ylabel() == "2A / 2B throughput ratio"
-    assert ax.get_title() == f"{BENCH} — 2A / 2B, geometric mean of per-rerun ratios"
+    assert ax.get_title() == ("MB1 (without finalization) — 2A / 2B, geometric mean of per-rerun ratios\n"
+                              "with paired log-t interval error bars across reruns")
     assert ax.get_yscale() == "linear" and ax.get_xscale() == "linear"
     assert list(ax.texts) == [] and list(fig.texts) == [] and len(fig.axes) == 1
     shown = {t.get_text() for t in fig.findobj(Text) if t.get_text() and t.get_visible()}
     ticks = {t.get_text() for t in ax.get_xticklabels() + ax.get_yticklabels()}
     assert {t.get_text() for t in ax.get_xticklabels()} == {"1", "2", "4", "8", "16"}
-    assert shown - ticks == {ax.get_title(), "BlobShuffle threads", "2A / 2B throughput ratio",
+    assert shown - ticks == {ax.get_title(), "Threads (num)", "2A / 2B throughput ratio",
                              *legend_labels(fig)}
 
 
@@ -180,8 +181,8 @@ def test_spec_benchmarks_stay_separate(tmp_path, capsys, monkeypatch):
     first, second = (parts(seen[b])[0][0] for b in (BENCH, BENCH2))
     assert first[0] == [0, 1] and first[1] == pytest.approx([DOT] * 2, **TOL)
     assert second[0] == [0, 1, 2] and second[1] == pytest.approx([DOT * 2] * 3, **TOL)
-    assert seen[BENCH].axes[0].get_title().startswith(BENCH)
-    assert seen[BENCH2].axes[0].get_title().startswith(BENCH2)
+    assert seen[BENCH].axes[0].get_title().startswith("MB1 (without finalization)")
+    assert seen[BENCH2].axes[0].get_title().startswith("MB2 (with finalization)")
 
 
 def test_spec_four_thread_counts_legend_levels(tmp_path):

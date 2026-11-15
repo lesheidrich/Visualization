@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 
 from .ci import (BOOTSTRAP_RESAMPLES, CI_METHOD, bootstrap_ci, cell_seed, has_spread, interval_columns,
-                 method_title, t_interval)
-from .utils import (ALL_RERUNS_PART, AVERAGE_PART, PlainLogFormatter, file_names, load_ledger, numeric,
+                 interval_line, interval_name, t_interval)
+from .utils import (ALL_RERUNS_PART, AVERAGE_PART, PlainLogFormatter, benchmark_name, file_names, load_ledger, numeric,
                     output_directory, output_stem, save_figure, sorted_for_csv, strategy_key, strategy_order,
-                    validate_comparability, warn, warn_incomplete)
+                    title_lines, validate_comparability, warn, warn_incomplete)
 
 
 SPECTRUM = {"p50": 0.5, "p90": 0.9, "p95": 0.95, "p99": 0.99, "p99_9": 0.999}  # What the spectrum plot draws.
@@ -238,8 +238,8 @@ def _finish(fig, axes, config, strategies, palette, present, title, drawn, ylabe
         ax.yaxis.set_minor_formatter(PlainLogFormatter(labelOnlyBase=False, minor_thresholds=(3, 1.3)))
         ax.grid(color="#ddd", zorder=0)
         ax.spines[["top", "right"]].set_visible(False)
-    ylabel_axis.set_ylabel("Latency (ns per op, log scale)")
-    fig.suptitle(f"{title}\nBands: {method_title(config.ci_method)}" if drawn else title)
+    ylabel_axis.set_ylabel("Log latency (ns/op)")
+    fig.suptitle(title_lines(title, interval_line(interval_name(config.ci_method), "bands") if drawn else None))
     return _legend(fig, config, strategies, palette, present)
 
 
@@ -302,7 +302,7 @@ def render_spectrum(averages, config, benchmark, *, strategies, threads):
         ax.set_xticks(X_POSITIONS, TICK_LABELS, rotation=45, fontsize=8)
         ax.set_xlabel("Percentile")
     axes[0].set_ylim(bottom, top)
-    title = f"{benchmark} — latency percentile spectrum, mean of reruns"
+    title = f"{benchmark_name(benchmark)} — latency percentile spectrum"
     return _finish(fig, axes, config, strategies, palette, present, title, drawn, axes[0])
 
 
@@ -336,15 +336,15 @@ def render_ecdf(averages, config, benchmark, *, strategies, threads):
                     zorder=3, clip_on=False)
             drawn = _draw_interval_sideways(ax, fractions, means[0], lows[0], highs[0], colour) or drawn
         ax.set_title(f"N = {n}")
-        ax.set_xlabel("Latency (ns per op)")
+        ax.set_xlabel("Latency (ns/op)")
         ax.grid(color="#ddd", zorder=0)
         ax.spines[["top", "right"]].set_visible(False)
     axes[0].set_xlim(*ecdf_limits(averages, config))
     axes[0].set_ylim(0.5, 1.0)
     axes[0].set_yticks(ECDF_TICKS, ECDF_TICK_LABELS)
     axes[0].set_ylabel("Percentile")
-    title = f"{benchmark} — latency ECDF, mean of reruns"
-    fig.suptitle(f"{title}\nBands: {method_title(config.ci_method)}" if drawn else title)
+    title = f"{benchmark_name(benchmark)} — latency ECDF"
+    fig.suptitle(title_lines(title, interval_line(interval_name(config.ci_method), "bands") if drawn else None))
     return _legend(fig, config, strategies, palette, present, below=True)
 
 
@@ -384,9 +384,9 @@ def render_percentiles(averages, config, benchmark, *, strategies, threads):
         _base_line(ax, averages, config, strategies, palette, column)
         ax.set_title(column)
         ax.set_xticks(threads)
-        ax.set_xlabel("BlobShuffle threads")
+        ax.set_xlabel("Threads (num)")
     axes[0].set_ylim(bottom, top)
-    title = f"{benchmark} — latency percentiles, mean of reruns"
+    title = f"{benchmark_name(benchmark)} — latency percentiles"
     return _finish(fig, axes, config, strategies, palette, present, title, drawn, axes[0])
 
 

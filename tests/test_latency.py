@@ -22,6 +22,8 @@ from src.utils import PlainLogFormatter
 
 MB1 = "mb1_rawNoFinalize"
 MB2 = "mb2_rawFinalize"
+BANDS = {"95% t interval of reruns": "with 95% t-interval bands across reruns",
+         "95% percentile bootstrap of reruns": "with 95% percentile-bootstrap interval bands across reruns"}
 ROOT = Path(__file__).parents[1]
 RAW3 = ROOT / "docs" / "raw3.csv"
 P = ("p50", "p90", "p95", "p99", "p99_9", "p99_99", "p100")
@@ -302,12 +304,12 @@ def test_spec_bands_follow_the_method(tmp_path, monkeypatch, capsys):
     for method, title, low, high in (("t", T_METHOD, 169.7347, 1030.2653), ("resampled", CI_METHOD, 500, 800)):
         _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows, method=method)
         fig = figures[f"latency_{MB1}_percentiles"]
-        assert title in fig._suptitle.get_text()
+        assert BANDS[title] in fig._suptitle.get_text()
         ends = band_ends(bands(fig.axes[0])[0])
         bottom = fig.axes[0].get_ylim()[0]
         assert ends[1.0] == pytest.approx((max(low, bottom), high), abs=1e-3)
         spectrum = figures[f"latency_{MB1}_spectrum"]
-        assert title in spectrum._suptitle.get_text()
+        assert BANDS[title] in spectrum._suptitle.get_text()
         assert band_ends(bands(spectrum.axes[0])[0])[3.0] == pytest.approx((max(low, spectrum.axes[0].get_ylim()[0]), high), abs=1e-3)
 
 
@@ -317,7 +319,7 @@ def test_spec_no_interval_has_no_band_and_no_method_in_title(tmp_path, monkeypat
     for stem in ("spectrum", "percentiles"):
         fig = figures[f"latency_{MB1}_{stem}"]
         assert all(not bands(a) for a in fig.axes)
-        assert "Bands" not in fig._suptitle.get_text() and "mean of reruns" in fig._suptitle.get_text()
+        assert "bands across reruns" not in fig._suptitle.get_text() and "latency percentile" in fig._suptitle.get_text()
         assert fig.axes[0].get_lines()
 
 
@@ -357,7 +359,7 @@ def test_spec_lone_interval_draws_an_error_bar(tmp_path, monkeypatch, capsys):
         bar = ax.containers[0]
         segment = bar.lines[2][0].get_segments()[0]
         assert float(segment[0, 0]) == 4 and float(segment[:, 1].max()) == pytest.approx(high, abs=1e-3)
-        assert "Bands" in fig._suptitle.get_text()
+        assert "bands across reruns" in fig._suptitle.get_text()
 
 
 def test_unit_two_neighbours_are_a_band_and_a_lone_one_a_bar():
@@ -383,7 +385,7 @@ def test_unit_nothing_known_draws_nothing():
 def test_spec_y_label_and_plain_ticks(tmp_path, monkeypatch, capsys, stem):
     _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
     ax = figures[f"latency_{MB1}_{stem}"].axes[0]
-    assert ax.get_ylabel() == "Latency (ns per op, log scale)"
+    assert ax.get_ylabel() == "Log latency (ns/op)"
     formatter = ax.yaxis.get_major_formatter()
     assert isinstance(formatter, PlainLogFormatter) and formatter._num_to_string(1000.0, 1, 10000) == "1000"
     assert isinstance(ax.yaxis.get_minor_formatter(), PlainLogFormatter)
@@ -576,7 +578,7 @@ def test_unit_ecdf_ticks_and_labels(tmp_path, monkeypatch, capsys):
     ax = fig.axes[0]
     assert list(ax.get_yticks()) == pytest.approx([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
     assert [t.get_text() for t in ax.get_yticklabels()] == ["50", "60", "70", "80", "90", "100"]
-    assert ax.get_ylabel() == "Percentile" and ax.get_xlabel() == "Latency (ns per op)"
+    assert ax.get_ylabel() == "Percentile" and ax.get_xlabel() == "Latency (ns/op)"
     assert fig.texts == [fig._suptitle] and not ax.texts                  # no notes on the plot
 
 
@@ -616,7 +618,7 @@ def test_unit_ecdf_band_runs_sideways_with_the_chosen_method(tmp_path, monkeypat
         assert float(vertices[:, 0].min()) == pytest.approx(max(low, 0), abs=1e-3)   # x is latency, drawn from zero
         assert float(vertices[:, 0].max()) == pytest.approx(high, abs=1e-3)
         assert set(np.round(vertices[:, 1], 6)) >= {0.5, 1.0}                       # y is the fraction
-        assert fig._suptitle.get_text() == f"{MB1} — latency ECDF, mean of reruns\nBands: {title}"
+        assert fig._suptitle.get_text() == f"MB1 (without finalization) — latency ECDF\n{BANDS[title]}"
 
 
 def test_unit_ecdf_band_pairs_each_fraction_with_its_own_interval(tmp_path, monkeypatch, capsys):
@@ -645,7 +647,7 @@ def test_spec_ecdf_no_interval_has_no_band_and_no_method_in_title(tmp_path, monk
     _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 1, 1]))
     fig = figures[ECDF]
     assert not bands(fig.axes[0]) and not fig.axes[0].containers
-    assert fig._suptitle.get_text() == f"{MB1} — latency ECDF, mean of reruns"
+    assert fig._suptitle.get_text() == f"MB1 (without finalization) — latency ECDF"
     assert len(fig.axes[0].get_lines()) == 1
 
 
@@ -660,7 +662,7 @@ def test_spec_ecdf_lone_interval_draws_a_horizontal_error_bar(tmp_path, monkeypa
     segments = [s for s in ax.containers[0].lines[2][0].get_segments()]
     assert sorted((float(s[0, 1]), float(s[0, 0]), float(s[1, 0])) for s in segments) == [
         (0.5, 100.0, 400.0), (0.99, 150.0, 450.0)]
-    assert "Bands" in fig._suptitle.get_text()
+    assert "bands across reruns" in fig._suptitle.get_text()
 
 
 def test_unit_ecdf_two_neighbours_are_a_band_and_a_lone_one_a_bar():
@@ -824,9 +826,9 @@ def test_unit_spectrum_and_percentiles_keep_their_data(tmp_path, monkeypatch, ca
     _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
     spectrum = figures[f"latency_{MB1}_spectrum"].axes[0]
     assert spectrum.get_yscale() == "log" and len(spectrum.get_lines()[0].get_ydata()) == 5
-    assert spectrum.get_ylabel() == "Latency (ns per op, log scale)"
+    assert spectrum.get_ylabel() == "Log latency (ns/op)"
     percentiles = figures[f"latency_{MB1}_percentiles"].axes[0]
-    assert percentiles.get_yscale() == "log" and percentiles.get_ylabel() == "Latency (ns per op, log scale)"
+    assert percentiles.get_yscale() == "log" and percentiles.get_ylabel() == "Log latency (ns/op)"
 
 
 @pytest.mark.skipif(not RAW3.exists(), reason="docs/raw3.csv is not in this clone")

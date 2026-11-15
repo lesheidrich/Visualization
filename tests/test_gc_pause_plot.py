@@ -475,8 +475,8 @@ def test_axes_scale_ticks_labels_and_title(config):
     assert ax.get_xscale() == "linear"
     assert list(ax.get_xticks()) == [0, 1, 2]
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2", "8"]
-    assert ax.get_xlabel() == "BlobShuffle threads"
-    assert ax.get_ylabel() == "pauses_max (ms, log scale)"
+    assert ax.get_xlabel() == "Threads (num)"
+    assert ax.get_ylabel() == "Log max pauses (ms)"
     assert ax.get_title() == "My title"
     assert not ax.spines["top"].get_visible()
     assert not ax.spines["right"].get_visible()

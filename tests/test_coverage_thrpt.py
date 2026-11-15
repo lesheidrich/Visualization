@@ -140,7 +140,7 @@ def _figure(run, which):
         warnings.simplefilter("ignore")
         observations, averages = prepare(load_ledger(config.ledger), config)
     table = averages if which == "avg" else observations[observations["rerun"].eq(which)]
-    return render(table, config, f"{BENCH} — throughput, {which}", strategies=["base", "1a"], threads=[1, 2])
+    return render(table, config, ("MB1 (without finalization) — throughput" + ("" if which == "avg" else f", rerun {which}")), strategies=["base", "1a"], threads=[1, 2])
 
 
 def test_avg_plot_shape(run):
@@ -161,9 +161,9 @@ def test_avg_plot_shape(run):
     assert ax.get_ylim()[0] == 0  # axis starts at 0 although t_low < 0
     assert ax.get_yscale() == "linear"
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
-    assert ax.get_xlabel() == "BlobShuffle threads" and ax.get_ylabel() == "Throughput (ops/s)"
+    assert ax.get_xlabel() == "Threads (num)" and ax.get_ylabel() == "Throughput (ops/s)"
     assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Base", "S1_A"]
-    assert ax.get_title() == f"{BENCH} — throughput, avg\nError bars: 95% t interval of reruns"
+    assert ax.get_title() == f"MB1 (without finalization) — throughput\nwith 95% t-interval error bars across reruns"
     assert ax.yaxis.get_major_formatter()(14_000_000, 0) == "14,000,000"
     assert len(fig.axes) == 1
 
@@ -176,7 +176,7 @@ def test_per_rerun_plot_shape_uses_ledger_bounds(run):
                    for c in ax.collections for s in c.get_segments()
                    if len(s) == 2 and s[0][0] == s[1][0] and s[0][1] != s[1][1])
     assert spans == [(-0.2, 90.0, 110.0), (0.2, 135.0, 165.0), (1.2, 90.0, 110.0)]
-    assert ax.get_title() == f"{BENCH} — throughput, 01\nError bars: 99.9% ledger confidence bounds"
+    assert ax.get_title() == f"MB1 (without finalization) — throughput, rerun 01\nwith 99.9% JMH confidence bounds"
 
 
 def test_mean_of_reruns_values_from_prepare_alone(tmp_path):

@@ -192,7 +192,7 @@ def test_pauses_plot_shape(run):
     assert ax.get_yscale() == "log"
     assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Base", "S1_A", "median (per strategy and threads)"]
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
-    assert ax.get_ylabel() == "pauses_max (ms, log scale)"
+    assert ax.get_ylabel() == "Log max pauses (ms)"
     assert "e" not in "".join(t.get_text() for t in ax.get_yticklabels() if t.get_text())  # plain numbers
 
 
@@ -206,6 +206,6 @@ def test_alloc_plot_shape(run):
                    for c in ax.collections for s in c.get_segments() if s[0][0] == s[1][0] and s[0][1] != s[1][1])
     assert spans == [(-0.2, -484.138, 4484.138), (1.0, -670.62, 1870.62)]  # none for the constant group
     assert ax.get_yscale() == "linear" and ax.get_ylim()[0] == 0
-    assert ax.get_title() == f"{BENCH} — gc_alloc_rate_norm, mean of reruns\nError bars: 95% t interval of reruns"
-    assert ax.get_ylabel() == "gc_alloc_rate_norm (B/op)"
+    assert ax.get_title() == f"MB1 (without finalization) — GC allocation rate (norm)\nwith 95% t-interval error bars across reruns"
+    assert ax.get_ylabel() == "gc_alloc_rate_norm (bytes/op)"
     assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Base", "S1_A"]

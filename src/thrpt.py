@@ -6,9 +6,10 @@ import pandas as pd
 from matplotlib.ticker import FuncFormatter
 
 from .ci import (BOOTSTRAP_RESAMPLES, CI_METHOD, bootstrap_ci, cell_seed, has_spread, interval_columns,
-                 method_title, t_interval)
-from .utils import (AVERAGE_PART, file_names, load_ledger, normalize_throughput, output_directory,
-                    output_stem, rerun_part, save_figure, sorted_for_csv, strategy_order, warn, warn_incomplete)
+                 JMH_BOUNDS_LINE, interval_line, interval_name, method_title, t_interval)
+from .utils import (AVERAGE_PART, benchmark_name, file_names, load_ledger, normalize_throughput, output_directory,
+                    output_stem, rerun_part, save_figure, sorted_for_csv, strategy_order, title_lines, warn,
+                    warn_incomplete)
 
 
 LEDGER_BOUNDS = "ledger confidence bounds"
@@ -96,13 +97,16 @@ def render(table, config, title, *, strategies=None, threads=None):
         ax.axhline(base["score"].iloc[0], color=config.colors.get("base", palette(strategies.index("base") % 10)),
                    linestyle="--", alpha=REFERENCE_ALPHA, zorder=1)
     ax.set_xticks(np.arange(len(threads)), threads)
-    ax.set_xlabel("BlobShuffle threads")
+    ax.set_xlabel("Threads (num)")
     ax.set_ylabel("Throughput (ops/s)")
     kinds = table.loc[table["interval_kind"].ne("none"), "interval_kind"]
     kind = kinds.iloc[0] if len(kinds) else None
+    second = None
     if kind == LEDGER_BOUNDS:
-        kind = f"{LEDGER_LEVEL} {kind}"
-    ax.set_title(f"{title}\nError bars: {kind}" if kind else title)
+        second = JMH_BOUNDS_LINE
+    elif kind:
+        second = interval_line(interval_name(config.ci_method))
+    ax.set_title(title_lines(title, second))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
     ax.set_ylim(bottom=0)
     ax.margins(y=0.15)
@@ -125,9 +129,9 @@ def run(config):
         summary = averages[averages["benchmark_short"].eq(benchmark)]
         order = strategy_order(data, config)
         threads = sorted(data["threads_blobshuffle"].unique())
-        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark} — throughput, rerun {rerun}", group)
+        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark_name(benchmark)} — throughput, rerun {rerun}", group)
                   for rerun, group in data.groupby("rerun", sort=False)]
-        tables.append((AVERAGE_PART, f"{benchmark} — throughput, mean of reruns", summary))
+        tables.append((AVERAGE_PART, f"{benchmark_name(benchmark)} — throughput", summary))
         for suffix, title, table in tables:
             stem = directory / output_stem("thrpt", benchmark_names[benchmark], suffix)
             csv_path = stem.with_suffix(".csv")

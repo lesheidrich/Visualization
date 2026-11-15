@@ -129,7 +129,7 @@ def test_scenario_no_spread(tmp_path, monkeypatch, capsys):
     _, _, messages, figures, _ = run_gc(tmp_path, monkeypatch, capsys, group("base", 1, [2, 2, 2]))
     assert bars(figures[STEM1]) == [(0, pytest.approx(2.0))]
     assert segments(figures[STEM1]) == []
-    assert figures[STEM1].axes[0].get_title() == f"{MB1} — gc_time_pct, mean of reruns"
+    assert figures[STEM1].axes[0].get_title() == f"MB1 (without finalization) — GC time share of measurement"
     assert time_messages(messages) == [message("base", 1)]
 
 
@@ -223,9 +223,9 @@ def test_shape_labels_ticks_legend_title(tmp_path, monkeypatch, capsys):
     # threads 1: two strategies, width 0.4 -> -0.2 and 0.2; threads 2: base alone, centred at 1
     assert bars(fig) == [(-0.2, pytest.approx(2.0)), (1, pytest.approx(1.0)), (0.2, pytest.approx(5.0))]
     assert [s[0] for s in segments(fig)] == [-0.2]
-    assert ax.get_xlabel() == "BlobShuffle threads"
-    assert ax.get_ylabel() == "gc_time_pct (%)"
-    assert ax.get_title() == f"{MB1} — gc_time_pct, mean of reruns\nError bars: 95% t interval of reruns"
+    assert ax.get_xlabel() == "Threads (num)"
+    assert ax.get_ylabel() == "GC time (% of measurement time)"
+    assert ax.get_title() == f"MB1 (without finalization) — GC time share of measurement\nwith 95% t-interval error bars across reruns"
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
     assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Base", "S1_A"]
     assert ax.get_yscale() == "linear" and ax.get_ylim() == (0, 10.0)      # highest 5 (1a bar), 5.5 -> 10
@@ -236,7 +236,7 @@ def test_shape_labels_ticks_legend_title(tmp_path, monkeypatch, capsys):
 
 def test_title_without_error_bars_has_no_second_line(tmp_path, monkeypatch, capsys):
     _, _, _, figures, _ = run_gc(tmp_path, monkeypatch, capsys, group("base", 1, [3, 3, 3]))
-    assert figures[STEM1].axes[0].get_title() == f"{MB1} — gc_time_pct, mean of reruns"
+    assert figures[STEM1].axes[0].get_title() == f"MB1 (without finalization) — GC time share of measurement"
 
 
 def test_colours_and_order_follow_configuration(tmp_path, monkeypatch, capsys):
@@ -279,7 +279,7 @@ def test_one_plot_per_requested_benchmark_in_every_format(tmp_path, monkeypatch,
     assert time_files(names) == [f"{STEM1}.png", f"{STEM1}.svg", f"{STEM2}.png", f"{STEM2}.svg"]
     assert bars(figures[STEM2]) == [(0, pytest.approx(4.0))]
     assert figures[STEM2].axes[0].get_ylim() == (0, 5.0)           # 4.4 -> 5
-    assert figures[STEM2].axes[0].get_title() == f"{MB2} — gc_time_pct, mean of reruns"
+    assert figures[STEM2].axes[0].get_title() == f"MB2 (with finalization) — GC time share of measurement"
     assert folder.name.endswith("_gc_pauses")
 
 
@@ -353,7 +353,7 @@ def test_readme_documents_the_gc_time_plot():
     assert "gc_mb1_rawNoFinalize_gc_time_pct.png" in text
     section = text.split("### gc_time_pct bar plot")[1].split(" ### ")[0]
     for part in ("`gc_<benchmark>_gc_time_pct.<fmt>`", "mean of reruns", "linear y-axis from zero",
-                 "`gc_time_pct (%)`", "95% t interval", "`gc_time_pct_t_low`", "`gc_time_pct_t_high`",
+                 "`GC time (% of measurement time)`", "95% t interval", "`gc_time_pct_t_low`", "`gc_time_pct_t_high`",
                  "1.1 times the highest drawn value", "next 1, 2 or 5 times a power of ten",
                  "highest 6 gives 10", "highest value is 0, the top is 1", "every other plot keeps its axis",
                  "no error bar and one warning", "`gc_count` is not plotted", "no notes"):

@@ -151,7 +151,7 @@ def test_thr__single_rerun_title_names_error_bars_only_if_another_row_has_a_ci(c
     (_, summary), _ = collect(thrpt.prepare, frame(rows), config)
     assert summary.interval_kind.tolist() == ["95% t interval of reruns", "none"]
     ax = thrpt.render(summary, config, "T", strategies=["base", "1a"], threads=[1]).axes[0]
-    assert ax.get_title() == "T\nError bars: 95% t interval of reruns"
+    assert ax.get_title() == "T\nwith 95% t-interval error bars across reruns"
 
 
 def test_thr__all_bounds_blank_title_has_no_error_bars_line(config):
@@ -168,7 +168,7 @@ def test_thr__some_bounds_blank_title_names_the_ledger_bounds(config):
     rows = [observation(), observation("1a", score_confidence_low="")]
     (obs, _), _ = collect(thrpt.prepare, frame(rows), config)
     title = thrpt.render(obs, config, "T", strategies=["base", "1a"], threads=[1]).axes[0].get_title()
-    assert title == "T\nError bars: 99.9% ledger confidence bounds"
+    assert title == "T\nwith 99.9% JMH confidence bounds"
 
 
 # ============================================================ speedup-visualization
@@ -791,14 +791,14 @@ def test_cli__speedup_title_says_mean_of_reruns_never_average(tmp_path, monkeypa
     """WHEN speedup draws the across-reruns plot THEN line one is '<bench> — speedup, mean of reruns'."""
     titles = _speedup_titles(tmp_path, monkeypatch, sp_rows([100, 104, 96], [200, 210, 190]))
     first = titles[f"speedup_{BENCH}_avg"].split("\n")
-    assert first[0] == f"{BENCH} — speedup, mean of reruns" and "average" not in " ".join(titles.values()).lower()
-    assert first[1] == "Error bars: 95% paired Fieller interval of reruns"
+    assert first[0] == f"MB1 (without finalization) — speedup vs. Base (dimensionless)" and "average" not in " ".join(titles.values()).lower()
+    assert first[1] == "with 95% paired Fieller interval error bars across reruns"
 
 
 def test_cli__no_ci_at_all_means_no_error_bars_line(tmp_path, monkeypatch):
     """WHEN no plotted row has a CI (one rerun) THEN the title has no Error bars line."""
     titles = _speedup_titles(tmp_path, monkeypatch, sp_rows([100], [200]))
-    assert titles[f"speedup_{BENCH}_avg"] == f"{BENCH} — speedup, mean of reruns"
+    assert titles[f"speedup_{BENCH}_avg"] == f"MB1 (without finalization) — speedup vs. Base (dimensionless)"
 
 
 def test_cli__small_interval_bar_is_dark_thin_capped_and_on_top(config):

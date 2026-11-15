@@ -167,12 +167,12 @@ def test_line_coordinates_gaps_references_and_labels(config):
         lines = {line.get_label(): line for line in ax.lines}
         np.testing.assert_equal(lines["Ideal (y=N)"].get_xdata(), [1, 2, 4, 6, 8])
         np.testing.assert_equal(lines["Ideal (y=N)"].get_ydata(), [1, 2, 4, 6, 8])
-        np.testing.assert_equal(lines["Base N=1"].get_ydata(), [1, 1])
+        np.testing.assert_equal(lines["Base (N=1)"].get_ydata(), [1, 1])
         np.testing.assert_equal(lines["S1_A"].get_ydata(), [0.5, np.nan, 2, np.nan, np.nan])
         assert lines["S1_A"].get_color() == "red"
-        assert list(lines) == ["Ideal (y=N)", "Base N=1", "Base", "S1_A", "S2_A"]
+        assert list(lines) == ["Ideal (y=N)", "Base (N=1)", "Base", "S1_A", "S2_A"]
         assert ax.get_ylim()[0] == 0
-        assert "dimensionless" in ax.get_ylabel()
+        assert ax.get_ylabel() == "Speedup"
         assert not ax.texts  # n counts sit under the tick labels, not on the lines.
         assert not [s for c in ax.collections if hasattr(c, "get_segments")
                     for s in c.get_segments() if np.isfinite(s).all()]  # One rerun per cell: no CI, no bars.
@@ -254,7 +254,7 @@ def test_supplied_synthetic_ledger_supports_both_features():
 
 def _aggregate_render(config, rows, threads):
     _, summary = prepare(pd.DataFrame(rows), config)
-    return render(summary, config, "mb1 — speedup, mean of reruns", threads=threads)
+    return render(summary, config, "MB1 (without finalization) — speedup vs. Base (dimensionless)", threads=threads)
 
 
 def _two_reruns(strategy, threads, score):
@@ -273,7 +273,7 @@ def test_aggregate_speedup_errorbars_are_dark_thin_capped_and_on_top(config):
                                                        if line.get_marker() != "_") for c in bars)
         caps = [line for line in ax.lines if line.get_marker() == "_"]
         assert caps and all(line.get_markeredgewidth() == 1.2 for line in caps)
-        assert "mean of reruns" in ax.get_title() and "average" not in ax.get_title().lower()
+        assert ax.get_title().split("\n")[0].endswith("speedup vs. Base (dimensionless)") and "average" not in ax.get_title().lower()
     finally:
         plt.close(fig)
 

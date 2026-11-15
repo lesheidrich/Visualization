@@ -300,7 +300,7 @@ def test_throughput_render_bars_match_ci_and_skip_nan(config):
         found = segments(ax)
         assert len(found) == 1  # "1a" has no spread, so no bar, in particular no zero-width bar
         np.testing.assert_allclose(found[0][:, 1], [-485.31023680874375, 785.3102368087438])  # t_low, t_high
-        assert ax.get_title().endswith(f"Error bars: {T_METHOD}")
+        assert ax.get_title().endswith("with 95% t-interval error bars across reruns")
         assert not ax.texts  # No n labels on the plot.
     finally:
         plt.close(fig)
@@ -324,7 +324,7 @@ def test_throughput_per_rerun_bars_still_use_ledger_bounds(config):
         ax = fig.axes[0]
         found = sorted(segments(ax), key=lambda s: s[0, 1])
         np.testing.assert_allclose([s[:, 1] for s in found], [[90, 110], [450, 550]])
-        assert ax.get_title().endswith("Error bars: 99.9% ledger confidence bounds")
+        assert ax.get_title().endswith("with 99.9% JMH confidence bounds")
     finally:
         plt.close(fig)
 
@@ -462,7 +462,7 @@ def test_speedup_render_error_bars_on_across_reruns_chart(config):
         assert len(bars) == 1
         assert tuple(bars[0].get_colors()[0]) == to_rgba("#222")  # dark bars, not the line colour
         assert bars[0].get_linewidth()[0] == 1.2
-        assert "Error bars: 95% paired Fieller interval of reruns" in ax.get_title()
+        assert "with 95% paired Fieller interval error bars across reruns" in ax.get_title()
     finally:
         plt.close(fig)
 
@@ -475,7 +475,7 @@ def test_speedup_render_per_rerun_chart_has_no_error_bars(config):
         ax = fig.axes[0]
         assert segments(ax) == []
         assert len(ax.containers) == 0
-        assert "Error bars" not in ax.get_title()
+        assert "across reruns" not in ax.get_title()
     finally:
         plt.close(fig)
 
@@ -501,7 +501,7 @@ def test_throughput_title_uses_method_from_a_row_that_has_a_ci(config):
     assert result.set_index("strategy").interval_kind.to_dict() == {"base": "none", "1a": T_METHOD}
     fig = render_throughput(result, config)
     try:
-        assert fig.axes[0].get_title().endswith(f"Error bars: {T_METHOD}")
+        assert fig.axes[0].get_title().endswith("with 95% t-interval error bars across reruns")
     finally:
         plt.close(fig)
 
@@ -512,7 +512,7 @@ def test_throughput_title_has_no_error_bars_line_without_any_ci(config):
     assert result.interval_kind.unique().tolist() == ["none"]
     fig = render_throughput(result, config)
     try:
-        assert "Error bars" not in fig.axes[0].get_title()
+        assert "across reruns" not in fig.axes[0].get_title()
     finally:
         plt.close(fig)
 
@@ -523,6 +523,6 @@ def test_speedup_title_has_no_error_bars_line_without_any_ci(config):
     assert summary.ci_low.isna().all()
     fig = speedup.render(summary, config, "Average", strategies=["base", "1a"], threads=[1, 2])
     try:
-        assert "Error bars" not in fig.axes[0].get_title()
+        assert "across reruns" not in fig.axes[0].get_title()
     finally:
         plt.close(fig)

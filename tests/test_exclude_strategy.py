@@ -162,7 +162,7 @@ def test_scenario_excluded_speedup_table_and_plot(tmp_path):
     fig = speedup_render(summary, config, "t", strategies=strategy_order(summary, config), threads=[1, 2])
     lines = {line.get_label(): list(line.get_ydata()) for line in fig.axes[0].lines
              if not line.get_label().startswith("_")}
-    assert list(lines) == ["Ideal (y=N)", "Base N=1", "Base", "S1_A", "S2_A", "S2_B"]
+    assert list(lines) == ["Ideal (y=N)", "Base (N=1)", "Base", "S1_A", "S2_A", "S2_B"]
     assert lines["S2_A"] == pytest.approx([1.1, 1.3]) and lines["S1_A"] == pytest.approx([0.5, 1.5])
 
 

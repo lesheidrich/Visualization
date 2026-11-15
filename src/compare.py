@@ -6,8 +6,8 @@ import math
 import numpy as np
 import pandas as pd
 
-from .ci import bootstrap_ci, cell_seed, has_spread, t_quantile
-from .utils import (row_tag, run_tag, file_names, load_ledger,
+from .ci import bootstrap_ci, cell_seed, has_spread, interval_line, t_quantile
+from .utils import (benchmark_name, title_lines, row_tag, run_tag, file_names, load_ledger,
                     normalize_throughput, output_directory, output_stem, save_figure, warn,
                     AVERAGE_PART)
 
@@ -273,9 +273,10 @@ def render_ratio(table, config, benchmark):
     ax.set_yscale("linear")
     ax.set_ylim(low - pad, high + pad)
     ax.set_xticks(x, [str(int(n)) for n in data["threads_blobshuffle"]])
-    ax.set_xlabel("BlobShuffle threads")
+    ax.set_xlabel("Threads (num)")
     ax.set_ylabel("2A / 2B throughput ratio")
-    ax.set_title(f"{benchmark} \u2014 2A / 2B, geometric mean of per-rerun ratios")
+    second = interval_line("paired log-t interval") if drawn["equiv"].any() or drawn["diff"].any() else None
+    ax.set_title(title_lines(f"{benchmark_name(benchmark)} \u2014 2A / 2B, geometric mean of per-rerun ratios", second))
     ax.spines[["top", "right"]].set_visible(False)
     ax.legend(handles=handles, bbox_to_anchor=(1.02, 1), loc="upper left")
     return fig

@@ -6,10 +6,10 @@ from decimal import Decimal
 import numpy as np
 import pandas as pd
 
-from .ci import T, bootstrap_ci, cell_seed, has_spread, interval_columns, method_name, method_title, t_interval
-from .utils import (ALL_RERUNS_PART, AVERAGE_PART, PlainLogFormatter, duration_seconds, file_names, load_ledger,
+from .ci import T, bootstrap_ci, cell_seed, has_spread, interval_columns, interval_line, interval_name, method_name, t_interval
+from .utils import (ALL_RERUNS_PART, AVERAGE_PART, PlainLogFormatter, benchmark_name, duration_seconds, file_names, load_ledger,
                     normalize_throughput, numeric, output_directory, output_stem, save_figure,
-                    sorted_for_csv, strategy_order, warn, warn_incomplete)
+                    sorted_for_csv, strategy_order, title_lines, warn, warn_incomplete)
 
 PIVOT_METRICS = ("gc_alloc_rate_norm", "gc_count", "gc_time", "gc_time_pct",
                  "pauses_max", "pauses_p99", "batch_fill")
@@ -282,8 +282,8 @@ def render_pauses(observations, medians, config, title, *, strategies, threads):
     ax.yaxis.set_major_formatter(PlainLogFormatter(labelOnlyBase=False))
     ax.yaxis.set_minor_formatter(PlainLogFormatter(labelOnlyBase=False, minor_thresholds=(2, 0.4)))
     ax.set_xticks(np.arange(len(threads)), threads)
-    ax.set_xlabel("BlobShuffle threads")
-    ax.set_ylabel("pauses_max (ms, log scale)")
+    ax.set_xlabel("Threads (num)")
+    ax.set_ylabel("Log max pauses (ms)")
     ax.set_title(title)
     ax.grid(axis="y", color="#ddd", zorder=0)
     ax.spines[["top", "right"]].set_visible(False)
@@ -327,9 +327,9 @@ def _render_bars(averages, config, *, strategies, threads, metric, title, ylabel
                         elinewidth=1.5, capsize=4, zorder=3)
             bars += int(complete.sum())
     ax.set_xticks(np.arange(len(threads)), threads)
-    ax.set_xlabel("BlobShuffle threads")
+    ax.set_xlabel("Threads (num)")
     ax.set_ylabel(ylabel)
-    ax.set_title(f"{title}\nError bars: {method_title(config.ci_method)}" if bars else title)
+    ax.set_title(title_lines(title, interval_line(interval_name(config.ci_method)) if bars else None))
     ax.margins(y=0.05)
     ax.set_yscale("linear")
     ax.set_ylim(bottom=0)
@@ -346,15 +346,15 @@ def _render_bars(averages, config, *, strategies, threads, metric, title, ylabel
 def render_alloc(averages, config, benchmark, *, strategies, threads):
     """Bars of the mean of reruns of gc_alloc_rate_norm (B/op) with error bars of the chosen method."""
     return _render_bars(averages, config, strategies=strategies, threads=threads, metric=ALLOC,
-                        ylabel=f"{ALLOC} (B/op)",
-                        title=f"{benchmark} \u2014 {ALLOC}, mean of reruns")
+                        ylabel=f"{ALLOC} (bytes/op)",
+                        title=f"{benchmark_name(benchmark)} \u2014 GC allocation rate (norm)")
 
 
 def render_batch_fill(averages, config, benchmark, *, strategies, threads):
     """Bars of the mean of reruns of batch_fill, axis from 0 to at least 1, with error bars of the chosen method."""
     return _render_bars(averages, config, strategies=strategies, threads=threads, metric=FILL,
                         min_top=1, ylabel=f"{FILL} (batch_bytes / cfg_batchDesiredBytes)",
-                        title=f"{benchmark} \u2014 {FILL}, mean of reruns")
+                        title=f"{benchmark_name(benchmark)} \u2014 batch fill")
 
 
 def _warn_without_interval(averages, benchmark, metric, method):
@@ -392,8 +392,8 @@ def rounded_top(highest):
 def render_gc_time(averages, config, benchmark, *, strategies, threads):
     """Bars of the mean of reruns of gc_time_pct (%) with error bars of the chosen method; axis top rounded up."""
     fig = _render_bars(averages, config, strategies=strategies, threads=threads, metric=TIME_PCT,
-                       ylabel=f"{TIME_PCT} (%)",
-                       title=f"{benchmark} \u2014 {TIME_PCT}, mean of reruns")
+                       ylabel="GC time (% of measurement time)",
+                       title=f"{benchmark_name(benchmark)} \u2014 GC time share of measurement")
     known = averages[averages[TIME_PCT].notna()]
     drawn = known[TIME_PCT].tolist()
     low, high = interval_columns(config.ci_method, TIME_PCT)
@@ -426,7 +426,7 @@ def run(config):
             (table if index else sorted_for_csv(table, config)).to_csv(directory / filename, index=index)
             paths.append(directory / filename)
         fig = render_pauses(data, benchmark_medians, config,
-                            f"{benchmark} \u2014 pauses_max, one dot per rerun",
+                            f"{benchmark_name(benchmark)} \u2014 max pauses, log scale (all reruns)",
                             strategies=strategy_order(data, config),
                             threads=sorted(int(n) for n in data["threads_blobshuffle"].unique()))
         import matplotlib.pyplot as plt

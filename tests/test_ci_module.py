@@ -21,6 +21,8 @@ ROOT = Path(__file__).parents[1]
 RAW3 = ROOT / "docs" / "raw3.csv"
 T_TITLE = "95% t interval of reruns"
 RESAMPLED_TITLE = "95% percentile bootstrap of reruns"
+LINE2 = {T_TITLE: "with 95% t-interval error bars across reruns",
+         RESAMPLED_TITLE: "with 95% percentile-bootstrap interval error bars across reruns"}
 TEN = [1, 2, 3.5, 5, 9, 11, 14, 17, 23, 31]  # Ten distinct reruns: the resampled CI depends on seed and order.
 HALF_1_1_4 = 4.302653 * 3 ** 0.5 / 3 ** 0.5  # t(2) * SD sqrt(3) / sqrt(3) = 4.302653
 
@@ -174,7 +176,7 @@ def test_spec_throughput_plot_follows_the_method(tmp_path, monkeypatch, capsys):
         assert code == 0
         fig = figures[f"thrpt_{MB1}_avg"]
         assert len(segments(fig)) == 1 and segments(fig)[0] == pytest.approx(expected, abs=1e-4)
-        assert title in fig.axes[0].get_title()
+        assert LINE2[title] in fig.axes[0].get_title()
         table = read_csv(folder / f"thrpt_{MB1}_avg.csv")
         assert table["interval_kind"].tolist() == [title]
 
@@ -194,7 +196,7 @@ def test_unit_no_spread_has_no_bar_under_either_method(tmp_path, monkeypatch, ca
         _, folder, messages, figures = run(tmp_path, monkeypatch, capsys, thrpt, cli.main, rows, method)
         assert segments(figures[f"thrpt_{MB1}_avg"]) == []
         assert read_csv(folder / f"thrpt_{MB1}_avg.csv")["interval_kind"].tolist() == ["none"]
-        assert "Error bars" not in figures[f"thrpt_{MB1}_avg"].axes[0].get_title()
+        assert "across reruns" not in figures[f"thrpt_{MB1}_avg"].axes[0].get_title()
         assert any(m.startswith("No CI for") for m in messages)
 
 
@@ -283,7 +285,7 @@ def test_spec_gc_plots_follow_the_method(tmp_path, monkeypatch, capsys, stem, ro
         _, _, _, figures = run(tmp_path, monkeypatch, capsys, gc_metrics, cli.gc_main, rows, method)
         fig = figures[f"gc_{MB1}_{stem}"]
         assert len(segments(fig)) == 1 and segments(fig)[0] == pytest.approx(expected, abs=1e-3)
-        assert title in fig.axes[0].get_title()
+        assert LINE2[title] in fig.axes[0].get_title()
         assert [p.get_height() for p in fig.axes[0].patches] == pytest.approx([2.0])
 
 
@@ -295,7 +297,7 @@ def test_spec_batch_fill_plot_follows_the_method(tmp_path, monkeypatch, capsys):
         _, _, _, figures = run(tmp_path, monkeypatch, capsys, gc_metrics, cli.gc_main, rows, method, benchmarks=(MB2,))
         fig = figures[f"gc_{MB2}_batch_fill"]
         assert len(segments(fig)) == 1 and segments(fig)[0] == pytest.approx(expected, abs=1e-3)
-        assert title in fig.axes[0].get_title()
+        assert LINE2[title] in fig.axes[0].get_title()
         assert fig.axes[0].get_ylim()[0] == 0 and fig.axes[0].get_ylim()[1] >= 1
 
 
@@ -350,7 +352,7 @@ def test_spec_speedup_ignores_the_method(tmp_path, monkeypatch, capsys):
     rows = thrpt_rows("base", 1, [10, 11, 12]) + thrpt_rows("1a", 2, [15, 19, 20])
     results = [run(tmp_path, monkeypatch, capsys, speedup, cli.speedup_main, rows, m) for m in ("t", "resampled")]
     same_files([r[1] for r in results])
-    assert ci.FIELLER_METHOD in results[1][3][f"speedup_{MB1}_avg"].axes[0].get_title()
+    assert "with 95% paired Fieller interval error bars across reruns" in results[1][3][f"speedup_{MB1}_avg"].axes[0].get_title()
     table = read_csv(results[1][1] / f"speedup_{MB1}_avg.csv")
     for column in ("ci_low", "t_low", "fieller_low"):   # all three already there: nothing is added
         assert table[column].iloc[-1] != ""

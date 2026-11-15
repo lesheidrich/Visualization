@@ -4,10 +4,11 @@ import json
 import numpy as np
 import pandas as pd
 
-from .ci import (BOOTSTRAP_RESAMPLES, CI_METHOD, FIELLER_METHOD, bootstrap_ci, cell_seed, fieller_interval,
-                 has_spread, t_interval)
-from .utils import (AVERAGE_PART, file_names, load_ledger, normalize_throughput, output_directory,
-                    output_stem, rerun_part, save_figure, sorted_for_csv, strategy_order, run_tag, warn, warn_incomplete)
+from .ci import (BOOTSTRAP_RESAMPLES, CI_METHOD, FIELLER_INTERVAL, bootstrap_ci, cell_seed, fieller_interval,
+                 has_spread, interval_line, t_interval)
+from .utils import (AVERAGE_PART, benchmark_name, file_names, load_ledger, normalize_throughput, output_directory,
+                    output_stem, rerun_part, save_figure, sorted_for_csv, strategy_order, run_tag, title_lines, warn,
+                    warn_incomplete)
 
 
 def prepare(frame, config):
@@ -118,7 +119,7 @@ def render(table, config, title, *, strategies=None, threads=None):
     threads = threads if threads is not None else sorted(table["threads_blobshuffle"].unique())
     fig, ax = plt.subplots(figsize=config.figsize)
     ax.plot(threads, threads, "--", color="black", linewidth=1.5, label="Ideal (y=N)", zorder=1)
-    ax.axhline(1, color="gray", linestyle=":", linewidth=1.5, label="Base N=1", zorder=1)
+    ax.axhline(1, color="gray", linestyle=":", linewidth=1.5, label="Base (N=1)", zorder=1)
     palette = matplotlib.colormaps["tab10"]
     aggregate = table["summary_kind"].iloc[0] == "ratio of mean scores across reruns"
     for i, strategy in enumerate(strategies):
@@ -137,10 +138,10 @@ def render(table, config, title, *, strategies=None, threads=None):
                             fmt="none", ecolor="#222", elinewidth=1.2, capsize=3,
                             capthick=1.2, zorder=6)
     ax.set_xticks(threads)
-    ax.set_xlabel("BlobShuffle threads")
-    ax.set_ylabel("Speedup vs. Base N=1 (dimensionless)")
+    ax.set_xlabel("Threads (num)")
+    ax.set_ylabel("Speedup")
     drawn = aggregate and (table["fieller_low"].notna() & table["fieller_high"].notna()).any()
-    ax.set_title(f"{title}\nError bars: {FIELLER_METHOD}" if drawn else title)
+    ax.set_title(title_lines(title, interval_line(FIELLER_INTERVAL) if drawn else None))
     ax.set_ylim(bottom=0)
     ax.margins(y=0.15)
     ax.grid(axis="y", color="#ddd", zorder=0)
@@ -161,9 +162,9 @@ def run(config):
         data = observations[observations["benchmark_short"].eq(benchmark)]
         summary = averages[averages["benchmark_short"].eq(benchmark)]
         order, threads = strategy_order(data, config), sorted(data["threads_blobshuffle"].unique())
-        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark} — speedup, rerun {rerun}", group)
+        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark_name(benchmark)} — speedup vs. Base (dimensionless), rerun {rerun}", group)
                   for rerun, group in data.groupby("rerun", sort=False)]
-        tables.append((AVERAGE_PART, f"{benchmark} — speedup, mean of reruns", summary))
+        tables.append((AVERAGE_PART, f"{benchmark_name(benchmark)} — speedup vs. Base (dimensionless)", summary))
         for suffix, title, table in tables:
             stem = directory / output_stem("speedup", benchmark_names[benchmark], suffix)
             csv_path = stem.with_suffix(".csv")

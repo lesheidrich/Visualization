@@ -223,11 +223,11 @@ def test_feature_bars_error_bars_axes_order_and_colours(tmp_path, monkeypatch):
     ax = fig.axes[0]
     csv = pd.read_csv(next(p for p in paths if p.name == f"gc_{BENCH}_avg.csv"), dtype={"strategy": str})
     assert ax.get_yscale() == "linear" and ax.get_ylim()[0] == 0
-    assert ax.get_ylabel() == "gc_alloc_rate_norm (B/op)"
-    assert ax.get_xlabel() == "BlobShuffle threads"
+    assert ax.get_ylabel() == "gc_alloc_rate_norm (bytes/op)"
+    assert ax.get_xlabel() == "Threads (num)"
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
-    assert ax.get_title().split("\n") == [f"{BENCH} — gc_alloc_rate_norm, mean of reruns",
-                                          f"Error bars: {T_METHOD}"]
+    assert ax.get_title().split("\n") == [f"MB1 (without finalization) — GC allocation rate (norm)",
+                                          f"with 95% t-interval error bars across reruns"]
     assert not ax.texts and len(fig.texts) == 0                        # no explanatory notes
     # Legend: configured order and labels (Base, S1_A, S2_A).
     assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Base", "S1_A", "S2_A"]
@@ -274,7 +274,7 @@ def test_feature_no_error_bar_title_without_any_bar(tmp_path, monkeypatch):
     rows = rows_of([("base", 1, f"r{i}", 500) for i in range(3)])
     _, _, figures = run_cli(make_project(tmp_path, rows), monkeypatch)
     fig = figures[f"gc_{BENCH}_gc_alloc_rate_norm"]
-    assert fig.axes[0].get_title() == f"{BENCH} — gc_alloc_rate_norm, mean of reruns"
+    assert fig.axes[0].get_title() == f"MB1 (without finalization) — GC allocation rate (norm)"
     assert error_segments(fig) == []
 
 

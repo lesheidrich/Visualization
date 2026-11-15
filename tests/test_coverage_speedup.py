@@ -119,7 +119,7 @@ def _fig(run, which):
         warnings.simplefilter("ignore")
         observations, averages = prepare(load_ledger(config.ledger), config)
     table = averages if which == "avg" else observations[observations["rerun"].eq(which)]
-    return render(table, config, f"{BENCH} — speedup, {which}", strategies=["base", "1a"], threads=[1, 2])
+    return render(table, config, ("MB1 (without finalization) — speedup vs. Base (dimensionless)" + ("" if which == "avg" else f", rerun {which}")), strategies=["base", "1a"], threads=[1, 2])
 
 
 def test_avg_plot_shape(run):
@@ -131,19 +131,19 @@ def test_avg_plot_shape(run):
     ys = [list(l.get_ydata()) for l in lines[2:4]]
     assert ys[0][0] == 1.0 and ys[0][1] != ys[0][1]  # base: gap (NaN) at 2 threads
     assert ys[1] == pytest.approx([2.0, 225 / 102])
-    assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Ideal (y=N)", "Base N=1", "Base", "S1_A"]
+    assert [t.get_text() for t in ax.get_legend().get_texts()] == ["Ideal (y=N)", "Base (N=1)", "Base", "S1_A"]
     spans = sorted((round(s[0][0], 6), round(s[0][1], 4), round(s[1][1], 4))
                    for c in ax.collections for s in c.get_segments() if s[0][0] == s[1][0] and s[0][1] != s[1][1])
     assert spans == [(1.0, 1.9887, 2.011), (2.0, -9.505, 9.2453)]  # Fieller extent; none for base
     assert ax.get_ylim()[0] == 0
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
-    assert ax.get_ylabel() == "Speedup vs. Base N=1 (dimensionless)"
-    assert ax.get_title() == f"{BENCH} — speedup, avg\nError bars: 95% paired Fieller interval of reruns"
+    assert ax.get_ylabel() == "Speedup"
+    assert ax.get_title() == f"MB1 (without finalization) — speedup vs. Base (dimensionless)\nwith 95% paired Fieller interval error bars across reruns"
 
 
 def test_per_rerun_plot_has_no_error_bars_or_second_title_line(run):
     ax = _fig(run, "01").axes[0]
-    assert ax.get_title() == f"{BENCH} — speedup, 01"
+    assert ax.get_title() == f"MB1 (without finalization) — speedup vs. Base (dimensionless), rerun 01"
     assert not [c for c in ax.collections if len(c.get_segments())]
     assert [list(l.get_ydata()) for l in ax.get_lines()[2:]] == [[1.0, pytest.approx(float("nan"), nan_ok=True)], [2.0, 1.5]]
 
@@ -170,5 +170,5 @@ def test_unbounded_fieller_blank_columns_warning_no_title_claim(tmp_path, capsys
         warnings.simplefilter("ignore")
         _, averages = prepare(load_ledger(config.ledger), config)
     ax = render(averages, config, "t", strategies=["base", "1a"], threads=[1]).axes[0]
-    assert "Error bars" not in ax.get_title()
+    assert "across reruns" not in ax.get_title()
     assert not [c for c in ax.collections if len(c.get_segments())]

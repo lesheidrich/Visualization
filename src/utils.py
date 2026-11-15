@@ -17,6 +17,23 @@ AVERAGE_PART = "avg"
 ALL_RERUNS_PART = "r_all"
 
 
+_BENCHMARK_NAME = re.compile(r"mb(\d+)_raw(NoFinalize|Finalize)")
+_FINALIZATION = {"NoFinalize": "without", "Finalize": "with"}
+
+
+def benchmark_name(name):
+    """Benchmark as titles show it: `mb1_rawNoFinalize` -> `MB1 (without finalization)`; other names unchanged."""
+    match = _BENCHMARK_NAME.fullmatch(name)
+    if not match:
+        return name
+    return f"MB{match.group(1)} ({_FINALIZATION[match.group(2)]} finalization)"
+
+
+def title_lines(first, second=None):
+    """Plot title: line 1, and line 2 only when there is one."""
+    return f"{first}\n{second}" if second else first
+
+
 _MAX_FIELD_CHARS = 2**31 - 1
 
 

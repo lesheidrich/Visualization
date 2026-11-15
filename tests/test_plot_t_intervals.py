@@ -369,8 +369,8 @@ def test_feature_throughput_bars_titles_axis_and_per_rerun_outputs(tmp_path, mon
     fig = figures[f"thrpt_{BENCH}_avg"]
     same_bars(bars(fig), pairs(avg, "t_low", "t_high"))
     assert len(bars(fig)) == 3
-    assert fig.axes[0].get_title().split("\n") == [f"{BENCH} — throughput, mean of reruns",
-                                                   "Error bars: 95% t interval of reruns"]
+    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) — throughput",
+                                                   "with 95% t-interval error bars across reruns"]
     assert (avg.interval_kind == "95% t interval of reruns").all()
     assert fig.axes[0].get_ylim()[0] == 0
     skew = avg[avg.strategy.eq("2a")].iloc[0]
@@ -378,7 +378,7 @@ def test_feature_throughput_bars_titles_axis_and_per_rerun_outputs(tmp_path, mon
     assert min(low for low, _ in bars(fig)) < 0  # and the bar really goes below zero while the axis stays at 0
     # Per-rerun plots keep the ledger's own 99.9% bounds.
     rerun = figures[f"thrpt_{BENCH}_r01"]
-    assert rerun.axes[0].get_title().split("\n")[1] == "Error bars: 99.9% ledger confidence bounds"
+    assert rerun.axes[0].get_title().split("\n")[1] == "with 99.9% JMH confidence bounds"
     same_bars(bars(rerun), sorted((s * 0.9, s * 1.1) for s in (BASE[0] * 1000, STRATEGY[0] * 1000, 1)))
 
 
@@ -392,14 +392,14 @@ def test_feature_speedup_bars_titles_axis_and_per_rerun_outputs(tmp_path, monkey
     same_bars(bars(fig), pairs(avg, "fieller_low", "fieller_high"))
     one_a = avg[avg.strategy.eq("1a")].iloc[0]
     assert (one_a.fieller_low, one_a.fieller_high) == pytest.approx((1.98867, 2.01105), abs=1e-5)
-    assert fig.axes[0].get_title().split("\n") == [f"{BENCH} — speedup, mean of reruns",
-                                                   "Error bars: 95% paired Fieller interval of reruns"]
+    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) — speedup vs. Base (dimensionless)",
+                                                   "with 95% paired Fieller interval error bars across reruns"]
     assert fig.axes[0].get_ylim()[0] == 0
     skew = avg[avg.strategy.eq("2a")].iloc[0]
     assert skew.fieller_low < 0  # CSV keeps the negative bound
     assert min(low for low, _ in bars(fig)) < 0
     rerun = figures[f"speedup_{BENCH}_r01"]
-    assert bars(rerun) == [] and "Error bars" not in rerun.axes[0].get_title()
+    assert bars(rerun) == [] and "across reruns" not in rerun.axes[0].get_title()
     assert "fieller_low" not in pd.read_csv(next(p for p in paths if p.name.endswith("_r01.csv"))).columns
     # Style of the bars is the one the plots had.
     collection = next(c for c in fig.axes[0].collections if isinstance(c, LineCollection))
@@ -415,8 +415,8 @@ def test_feature_gc_alloc_bars_titles_axis_and_pauses_plot(tmp_path, monkeypatch
     fig = figures[f"gc_{BENCH}_gc_alloc_rate_norm"]
     same_bars(bars(fig), pairs(avg, "gc_alloc_rate_norm_t_low", "gc_alloc_rate_norm_t_high"))
     assert len(bars(fig)) == 3
-    assert fig.axes[0].get_title().split("\n") == [f"{BENCH} — gc_alloc_rate_norm, mean of reruns",
-                                                   "Error bars: 95% t interval of reruns"]
+    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) — GC allocation rate (norm)",
+                                                   "with 95% t-interval error bars across reruns"]
     assert fig.axes[0].get_ylim()[0] == 0
     skew = avg[avg.strategy.eq("2a")].iloc[0]
     assert skew.gc_alloc_rate_norm_t_low < 0 and skew.gc_alloc_rate_norm_ci_low > 0  # bootstrap stays inside the data
@@ -427,9 +427,9 @@ def test_feature_gc_alloc_bars_titles_axis_and_pauses_plot(tmp_path, monkeypatch
 def _raw3_checks(tmp_path, monkeypatch):
     config = project(tmp_path, RAW3, benchmarks=(BENCH, BENCH2), delimiter="auto")
     for name, module, stem, low, high, title in (
-            ("main", thrpt, "thrpt", "t_low", "t_high", "95% t interval of reruns"),
-            ("speedup_main", speedup, "speedup", "fieller_low", "fieller_high", FIELLER_METHOD),
-            ("gc_main", gc_metrics, "gc", "gc_alloc_rate_norm_t_low", "gc_alloc_rate_norm_t_high", T_METHOD)):
+            ("main", thrpt, "thrpt", "t_low", "t_high", "with 95% t-interval error bars across reruns"),
+            ("speedup_main", speedup, "speedup", "fieller_low", "fieller_high", "with 95% paired Fieller interval error bars across reruns"),
+            ("gc_main", gc_metrics, "gc", "gc_alloc_rate_norm_t_low", "gc_alloc_rate_norm_t_high", "with 95% t-interval error bars across reruns")):
         code, paths, figures = run_entry(monkeypatch, config, name, module)
         assert code == 0
         monkeypatch.undo()
@@ -438,7 +438,7 @@ def _raw3_checks(tmp_path, monkeypatch):
             figure = figures[f"{stem}_{benchmark}_gc_alloc_rate_norm" if stem == "gc" else f"{stem}_{benchmark}_avg"]
             same_bars(bars(figure), pairs(avg, low, high))
             lines = figure.axes[0].get_title().split("\n")
-            assert lines[1] == f"Error bars: {title}" if bars(figure) else len(lines) == 1
+            assert lines[1] == title if bars(figure) else len(lines) == 1
             assert figure.axes[0].get_ylim()[0] == 0
             assert len(avg) == len(avg.drop_duplicates(["strategy", "threads_blobshuffle"]))
 
@@ -486,7 +486,7 @@ def test_spec_throughput_plot_draws_the_t_interval(cfg):
     _, summary = thrpt.prepare(frame, cfg)
     fig = thrpt.render(summary, cfg, "t", strategies=["base"], threads=[1])
     same_bars(bars(fig), [(123.34, 166.66)], atol=0.01)
-    assert fig.axes[0].get_title().endswith("Error bars: 95% t interval of reruns")
+    assert fig.axes[0].get_title().endswith("with 95% t-interval error bars across reruns")
     assert summary.interval_kind.iloc[0] == "95% t interval of reruns"
 
 
@@ -517,7 +517,7 @@ def test_spec_gc_no_spread(cfg):
         f"No gc_alloc_rate_norm CI for {BENCH}/base/threads=1: fewer than two reruns or no spread"]
     fig = gc_metrics.render_alloc(averages, cfg, BENCH, strategies=["base"], threads=[1])
     assert bars(fig) == [] and len(fig.axes[0].patches) == 1
-    assert fig.axes[0].get_title() == f"{BENCH} — gc_alloc_rate_norm, mean of reruns"
+    assert fig.axes[0].get_title() == f"MB1 (without finalization) — GC allocation rate (norm)"
 
 
 def test_spec_gc_blank_rerun_value(cfg):
@@ -547,7 +547,7 @@ def test_spec_gc_plot_draws_the_t_interval(cfg):
     fig = gc_metrics.render_alloc(averages, cfg, BENCH, strategies=["base"], threads=[1])
     low, high = t_by_hand([1000 + 100 * i for i in range(10)])
     same_bars(bars(fig), [(low, high)])
-    assert fig.axes[0].get_title().split("\n")[1] == "Error bars: 95% t interval of reruns"
+    assert fig.axes[0].get_title().split("\n")[1] == "with 95% t-interval error bars across reruns"
     row = averages.iloc[0]
     assert (row.gc_alloc_rate_norm_ci_low, row.gc_alloc_rate_norm_ci_high) != (low, high)  # bootstrap kept apart
 
@@ -598,7 +598,7 @@ def test_spec_speedup_per_rerun_plots(cfg):
     observations, _ = speedup.prepare(frame, cfg)
     fig = speedup.render(observations[observations.rerun.eq("r0")], cfg, "r0", strategies=["base", "1a"],
                          threads=[1, 2])
-    assert bars(fig) == [] and "Error bars" not in fig.axes[0].get_title()
+    assert bars(fig) == [] and "across reruns" not in fig.axes[0].get_title()
     assert not {"fieller_low", "ci_low", "t_low"} & set(observations.columns)
 
 
@@ -630,7 +630,7 @@ def test_spec_speedup_interval_cannot_be_bounded(cfg):
     assert [m for m in messages if "Fieller" in m and f"{BENCH}/1a/threads=2" in m]
     fig = speedup.render(summary, cfg, "t", strategies=["base", "1a"], threads=[1, 2])
     assert bars(fig) == []
-    assert "Error bars" not in fig.axes[0].get_title()
+    assert "across reruns" not in fig.axes[0].get_title()
     assert len(fig.axes[0].lines) >= 1  # the point is still drawn
 
 

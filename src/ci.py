@@ -26,6 +26,22 @@ def method_title(method):
     return _TITLES[method]
 
 
+# Interval names as figure titles say them (`method_title` stays the `interval_kind` text).
+_INTERVAL_NAMES = {T: "95% t-interval", RESAMPLED: "95% percentile-bootstrap interval"}
+FIELLER_INTERVAL = "95% paired Fieller interval"
+JMH_BOUNDS_LINE = "with 99.9% JMH confidence bounds"
+
+
+def interval_name(method):
+    """The interval of a method as the second title line names it."""
+    return _INTERVAL_NAMES[method]
+
+
+def interval_line(name, marks="error bars"):
+    """Second title line of a plot that draws intervals across reruns; `marks` is `error bars` or `bands`."""
+    return f"with {name} {marks} across reruns"
+
+
 def method_name(method):
     """The method as warnings say it."""
     return _NAMES[method]
