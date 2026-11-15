@@ -369,7 +369,7 @@ def test_feature_throughput_bars_titles_axis_and_per_rerun_outputs(tmp_path, mon
     fig = figures[f"thrpt_{BENCH}_avg"]
     same_bars(bars(fig), pairs(avg, "t_low", "t_high"))
     assert len(bars(fig)) == 3
-    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) — throughput",
+    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) throughput",
                                                    "with 95% t-interval error bars across reruns"]
     assert (avg.interval_kind == "95% t interval of reruns").all()
     assert fig.axes[0].get_ylim()[0] == 0
@@ -392,7 +392,7 @@ def test_feature_speedup_bars_titles_axis_and_per_rerun_outputs(tmp_path, monkey
     same_bars(bars(fig), pairs(avg, "fieller_low", "fieller_high"))
     one_a = avg[avg.strategy.eq("1a")].iloc[0]
     assert (one_a.fieller_low, one_a.fieller_high) == pytest.approx((1.98867, 2.01105), abs=1e-5)
-    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) — speedup vs. Base (dimensionless)",
+    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) speedup vs. Base (dimensionless)",
                                                    "with 95% paired Fieller interval error bars across reruns"]
     assert fig.axes[0].get_ylim()[0] == 0
     skew = avg[avg.strategy.eq("2a")].iloc[0]
@@ -415,7 +415,7 @@ def test_feature_gc_alloc_bars_titles_axis_and_pauses_plot(tmp_path, monkeypatch
     fig = figures[f"gc_{BENCH}_gc_alloc_rate_norm"]
     same_bars(bars(fig), pairs(avg, "gc_alloc_rate_norm_t_low", "gc_alloc_rate_norm_t_high"))
     assert len(bars(fig)) == 3
-    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) — GC allocation rate (norm)",
+    assert fig.axes[0].get_title().split("\n") == [f"MB1 (without finalization) GC allocation rate (norm)",
                                                    "with 95% t-interval error bars across reruns"]
     assert fig.axes[0].get_ylim()[0] == 0
     skew = avg[avg.strategy.eq("2a")].iloc[0]
@@ -517,7 +517,7 @@ def test_spec_gc_no_spread(cfg):
         f"No gc_alloc_rate_norm CI for {BENCH}/base/threads=1: fewer than two reruns or no spread"]
     fig = gc_metrics.render_alloc(averages, cfg, BENCH, strategies=["base"], threads=[1])
     assert bars(fig) == [] and len(fig.axes[0].patches) == 1
-    assert fig.axes[0].get_title() == f"MB1 (without finalization) — GC allocation rate (norm)"
+    assert fig.axes[0].get_title() == f"MB1 (without finalization) GC allocation rate (norm)"
 
 
 def test_spec_gc_blank_rerun_value(cfg):

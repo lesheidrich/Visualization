@@ -162,9 +162,9 @@ def run(config):
         data = observations[observations["benchmark_short"].eq(benchmark)]
         summary = averages[averages["benchmark_short"].eq(benchmark)]
         order, threads = strategy_order(data, config), sorted(data["threads_blobshuffle"].unique())
-        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark_name(benchmark)} — speedup vs. Base (dimensionless), rerun {rerun}", group)
+        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark_name(benchmark)} speedup vs. Base (dimensionless), rerun {rerun}", group)
                   for rerun, group in data.groupby("rerun", sort=False)]
-        tables.append((AVERAGE_PART, f"{benchmark_name(benchmark)} — speedup vs. Base (dimensionless)", summary))
+        tables.append((AVERAGE_PART, f"{benchmark_name(benchmark)} speedup vs. Base (dimensionless)", summary))
         for suffix, title, table in tables:
             stem = directory / output_stem("speedup", benchmark_names[benchmark], suffix)
             csv_path = stem.with_suffix(".csv")

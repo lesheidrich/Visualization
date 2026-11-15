@@ -254,7 +254,7 @@ def test_supplied_synthetic_ledger_supports_both_features():
 
 def _aggregate_render(config, rows, threads):
     _, summary = prepare(pd.DataFrame(rows), config)
-    return render(summary, config, "MB1 (without finalization) — speedup vs. Base (dimensionless)", threads=threads)
+    return render(summary, config, "MB1 (without finalization) speedup vs. Base (dimensionless)", threads=threads)
 
 
 def _two_reruns(strategy, threads, score):

@@ -118,7 +118,7 @@ def test_unit_labels_title_scale_and_no_extra_text(tmp_path):
     ax = fig.axes[0]
     assert ax.get_xlabel() == "Threads (num)"
     assert ax.get_ylabel() == "2A / 2B throughput ratio"
-    assert ax.get_title() == ("MB1 (without finalization) — 2A / 2B, geometric mean of per-rerun ratios\n"
+    assert ax.get_title() == ("MB1 (without finalization) 2A / 2B, geometric mean of per-rerun ratios\n"
                               "with paired log-t interval error bars across reruns")
     assert ax.get_yscale() == "linear" and ax.get_xscale() == "linear"
     assert list(ax.texts) == [] and list(fig.texts) == [] and len(fig.axes) == 1

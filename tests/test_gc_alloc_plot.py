@@ -226,7 +226,7 @@ def test_feature_bars_error_bars_axes_order_and_colours(tmp_path, monkeypatch):
     assert ax.get_ylabel() == "gc_alloc_rate_norm (bytes/op)"
     assert ax.get_xlabel() == "Threads (num)"
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
-    assert ax.get_title().split("\n") == [f"MB1 (without finalization) — GC allocation rate (norm)",
+    assert ax.get_title().split("\n") == [f"MB1 (without finalization) GC allocation rate (norm)",
                                           f"with 95% t-interval error bars across reruns"]
     assert not ax.texts and len(fig.texts) == 0                        # no explanatory notes
     # Legend: configured order and labels (Base, S1_A, S2_A).
@@ -274,7 +274,7 @@ def test_feature_no_error_bar_title_without_any_bar(tmp_path, monkeypatch):
     rows = rows_of([("base", 1, f"r{i}", 500) for i in range(3)])
     _, _, figures = run_cli(make_project(tmp_path, rows), monkeypatch)
     fig = figures[f"gc_{BENCH}_gc_alloc_rate_norm"]
-    assert fig.axes[0].get_title() == f"MB1 (without finalization) — GC allocation rate (norm)"
+    assert fig.axes[0].get_title() == f"MB1 (without finalization) GC allocation rate (norm)"
     assert error_segments(fig) == []
 
 

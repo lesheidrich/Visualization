@@ -119,7 +119,7 @@ def _fig(run, which):
         warnings.simplefilter("ignore")
         observations, averages = prepare(load_ledger(config.ledger), config)
     table = averages if which == "avg" else observations[observations["rerun"].eq(which)]
-    return render(table, config, ("MB1 (without finalization) — speedup vs. Base (dimensionless)" + ("" if which == "avg" else f", rerun {which}")), strategies=["base", "1a"], threads=[1, 2])
+    return render(table, config, ("MB1 (without finalization) speedup vs. Base (dimensionless)" + ("" if which == "avg" else f", rerun {which}")), strategies=["base", "1a"], threads=[1, 2])
 
 
 def test_avg_plot_shape(run):
@@ -138,12 +138,12 @@ def test_avg_plot_shape(run):
     assert ax.get_ylim()[0] == 0
     assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2"]
     assert ax.get_ylabel() == "Speedup"
-    assert ax.get_title() == f"MB1 (without finalization) — speedup vs. Base (dimensionless)\nwith 95% paired Fieller interval error bars across reruns"
+    assert ax.get_title() == f"MB1 (without finalization) speedup vs. Base (dimensionless)\nwith 95% paired Fieller interval error bars across reruns"
 
 
 def test_per_rerun_plot_has_no_error_bars_or_second_title_line(run):
     ax = _fig(run, "01").axes[0]
-    assert ax.get_title() == f"MB1 (without finalization) — speedup vs. Base (dimensionless), rerun 01"
+    assert ax.get_title() == f"MB1 (without finalization) speedup vs. Base (dimensionless), rerun 01"
     assert not [c for c in ax.collections if len(c.get_segments())]
     assert [list(l.get_ydata()) for l in ax.get_lines()[2:]] == [[1.0, pytest.approx(float("nan"), nan_ok=True)], [2.0, 1.5]]
 

@@ -129,9 +129,9 @@ def run(config):
         summary = averages[averages["benchmark_short"].eq(benchmark)]
         order = strategy_order(data, config)
         threads = sorted(data["threads_blobshuffle"].unique())
-        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark_name(benchmark)} — throughput, rerun {rerun}", group)
+        tables = [(rerun_part(rerun_names[rerun]), f"{benchmark_name(benchmark)} throughput, rerun {rerun}", group)
                   for rerun, group in data.groupby("rerun", sort=False)]
-        tables.append((AVERAGE_PART, f"{benchmark_name(benchmark)} — throughput", summary))
+        tables.append((AVERAGE_PART, f"{benchmark_name(benchmark)} throughput", summary))
         for suffix, title, table in tables:
             stem = directory / output_stem("thrpt", benchmark_names[benchmark], suffix)
             csv_path = stem.with_suffix(".csv")

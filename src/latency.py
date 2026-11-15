@@ -302,7 +302,7 @@ def render_spectrum(averages, config, benchmark, *, strategies, threads):
         ax.set_xticks(X_POSITIONS, TICK_LABELS, rotation=45, fontsize=8)
         ax.set_xlabel("Percentile")
     axes[0].set_ylim(bottom, top)
-    title = f"{benchmark_name(benchmark)} — latency percentile spectrum"
+    title = f"{benchmark_name(benchmark)} latency percentile spectrum"
     return _finish(fig, axes, config, strategies, palette, present, title, drawn, axes[0])
 
 
@@ -343,7 +343,7 @@ def render_ecdf(averages, config, benchmark, *, strategies, threads):
     axes[0].set_ylim(0.5, 1.0)
     axes[0].set_yticks(ECDF_TICKS, ECDF_TICK_LABELS)
     axes[0].set_ylabel("Percentile")
-    title = f"{benchmark_name(benchmark)} — latency ECDF"
+    title = f"{benchmark_name(benchmark)} latency ECDF"
     fig.suptitle(title_lines(title, interval_line(interval_name(config.ci_method), "bands") if drawn else None))
     return _legend(fig, config, strategies, palette, present, below=True)
 
@@ -386,7 +386,7 @@ def render_percentiles(averages, config, benchmark, *, strategies, threads):
         ax.set_xticks(threads)
         ax.set_xlabel("Threads (num)")
     axes[0].set_ylim(bottom, top)
-    title = f"{benchmark_name(benchmark)} — latency percentiles"
+    title = f"{benchmark_name(benchmark)} latency percentiles"
     return _finish(fig, axes, config, strategies, palette, present, title, drawn, axes[0])
 
 

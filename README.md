@@ -100,7 +100,7 @@ strategy identifiers (trimmed lowercase, with a final `.0` removed), not labels.
 
 `plot_samples/` holds example PNGs from a 3-rerun ledger, with no tables or ledger. They are not thesis
 results. Older compare folders keep the legend wording of their time. The latency plots show `ci.method: t`. `preview_gc_time` is an older preview
-with an automatic y-axis; the real `gc_time_pct` plots are in `2026-11-15_19-46-10_gc_pauses`.
+with an automatic y-axis; the real `gc_time_pct` plots are in `2026-11-15_20-20-07_gc_pauses`.
 
 ## Base reference line
 
@@ -138,7 +138,7 @@ For each benchmark, the command writes one grouped bar chart and CSV per rerun,
 plus a mean-of-reruns chart and CSV over **all** reruns present for that benchmark.
 The x-axis is the thread count (label `Threads (num)`), bars distinguish strategies, and the y-axis
 uses ops/s.
-Titles have two lines: `MB1 (without finalization) — throughput` (a per-rerun chart adds `, rerun 05`) and, when error bars are drawn, a second line.
+Titles have two lines: `MB1 (without finalization) throughput` (a per-rerun chart adds `, rerun 05`) and, when error bars are drawn, a second line.
 The benchmark `mb<k>_rawNoFinalize` reads `MB<k> (without finalization)`, `mb<k>_rawFinalize` reads `MB<k> (with finalization)`, and any other name is shown as it is. File names do not change.
 The second line is `with 99.9% JMH confidence bounds` per rerun and `with 95% t-interval error bars across reruns` across reruns. Counts are dynamic. There is no rerun selector, outlier removal,
 median option, or weighting by fork count. Missing strategy/thread combinations
@@ -224,7 +224,7 @@ ops/s), `n_reruns`, `total_reruns`, JSON-encoded
 `summary_kind`. Plots and exports use the same prepared tables.
 
 Across-reruns speedup lines keep the ratio of means as the point and draw the
-95% paired Fieller interval of reruns (`fieller_low`, `fieller_high`; the title says `MB1 (without finalization) — speedup vs. Base (dimensionless)` and, on a second line, `with 95% paired Fieller interval error bars across reruns`; the y label is `Speedup` and the legend entry for the y = 1 line is `Base (N=1)`). It is every ratio theta for which a t interval on (strategy score - theta *
+95% paired Fieller interval of reruns (`fieller_low`, `fieller_high`; the title says `MB1 (without finalization) speedup vs. Base (dimensionless)` and, on a second line, `with 95% paired Fieller interval error bars across reruns`; the y label is `Speedup` and the legend entry for the y = 1 line is `Base (N=1)`). It is every ratio theta for which a t interval on (strategy score - theta *
 base score) over the reruns contains zero: (ms - theta mb)^2 = t^2 (vss - 2 theta vsb + theta^2 vbb) / n,
 with the means, sample (n - 1) variances and covariance of the paired scores and t with n - 1
 degrees of freedom. Each strategy score stays with its base score from the same rerun. If the
@@ -308,7 +308,7 @@ naming the group; for the other metrics the columns, which follow the t columns,
 Per benchmark, `gc` also writes `gc_<benchmark>_pauses_max.<fmt>` (one file per
 format in `output.formats`) and `gc_<benchmark>_pauses_max_median.csv`. The plot
 shows one dot per rerun (`pauses_max`, ms, log y-axis, labelled `Log max pauses (ms)`; x label `Threads (num)`; title
-`MB1 (without finalization) — max pauses, log scale (all reruns)`) for each strategy and
+`MB1 (without finalization) max pauses, log scale (all reruns)`) for each strategy and
 thread count, with a black horizontal line at the median of the dots
 in that group. Within a thread group, only strategies that have a plottable value
 there take a slot, so the dots are centred with no empty slot for an absent
@@ -328,7 +328,7 @@ format in `output.formats`). Bars are the mean of reruns in B/op, raw, on a line
 y-axis from zero (no log scale). X-axis is `Threads (num)`, y label `gc_alloc_rate_norm (bytes/op)`; strategy order, labels
 and colours are the configured ones. Error bars are the 95% t interval from the `_avg`
 CSV (`gc_alloc_rate_norm_t_low`, `gc_alloc_rate_norm_t_high`) and are drawn only where it is not
-blank; the title is `MB1 (without finalization) — GC allocation rate (norm)`, with `with 95% t-interval error bars across reruns` on a second line. A lower bound below zero stays
+blank; the title is `MB1 (without finalization) GC allocation rate (norm)`, with `with 95% t-interval error bars across reruns` on a second line. A lower bound below zero stays
 true in the CSV and the axis still starts at 0. A
 strategy with no mean at a thread count has no bar there, and the strategies present
 are centred in that group, as on the pauses_max plot. There are no per-rerun allocation plots.
@@ -338,7 +338,7 @@ are centred in that group, as on the pauses_max plot. There are no per-rerun all
 Per benchmark, `gc` also writes `gc_<benchmark>_gc_time_pct.<fmt>` (one file per format in
 `output.formats`), saved with the other GC plots. Bars are the mean of reruns of `gc_time_pct` on a
 linear y-axis from zero. The y-axis label is `GC time (% of measurement time)`. Error bars are the 95% t interval
-from `gc_time_pct_t_low` and `gc_time_pct_t_high` in the `_avg` CSV; the title is `MB1 (without finalization) — GC time share of measurement`, with
+from `gc_time_pct_t_low` and `gc_time_pct_t_high` in the `_avg` CSV; the title is `MB1 (without finalization) GC time share of measurement`, with
 `with 95% t-interval error bars across reruns` on a second line when any is drawn. The y-axis top is 1.1 times the highest drawn value
 (the tallest bar or the highest error bar end), rounded up to the next 1, 2 or 5 times a power of
 ten. Example: highest 6 gives 10. If the highest value is 0, the top is 1. Only this plot has this
@@ -354,7 +354,7 @@ For `mb2_rawFinalize` only, from its `thrpt` rows, `gc` also writes
 like the `gc_alloc_rate_norm` plot: bars are the mean of reruns on a linear y-axis from zero,
 whose top is the larger of 1 and the automatic top. The y-axis label is
 `batch_fill (batch_bytes / cfg_batchDesiredBytes)`. Error bars are the 95% t interval from
-`batch_fill_t_low` and `batch_fill_t_high` in the `_avg` CSV; the title is `MB2 (with finalization) — batch fill`, with
+`batch_fill_t_low` and `batch_fill_t_high` in the `_avg` CSV; the title is `MB2 (with finalization) batch fill`, with
 `with 95% t-interval error bars across reruns` on a second line when any is drawn. An upper bound above 1 stays true: it is not
 clamped and is fully visible, and a lower bound below zero stays in the CSV while the axis starts
 at 0. A group with a mean but no t interval (fewer than two reruns, or no spread) has a bar, no
@@ -390,7 +390,7 @@ requested or has no `batch_fill` mean, no file is written. The plot has no notes
   latency plots keep their size and the legend on the right.
 
 The spectrum and percentile vs N plots show the mean of reruns on a shared log y axis, with lines at alpha 1 and bands at alpha 0.3 from the method `ci.method`
-chooses; the title names it on a second line (`with 95% t-interval bands across reruns`). The y label is `Log latency (ns/op)`; titles read `MB1 (without finalization) — latency percentiles`, `— latency percentile spectrum` and `— latency ECDF`. There are no per-rerun plots. The axis bottom is the lowest mean divided by 1.25 and the top is the highest mean or upper
+chooses; the title names it on a second line (`with 95% t-interval bands across reruns`). The y label is `Log latency (ns/op)`; titles read `MB1 (without finalization) latency percentiles`, `latency percentile spectrum` and `latency ECDF` after the name. There are no per-rerun plots. The axis bottom is the lowest mean divided by 1.25 and the top is the highest mean or upper
 end times 1.25. A low end under the bottom is drawn at the bottom, and a low end at or below zero also warns; the table keeps the true value.
 Values near 26 to 30 ns are close to the cost of the timer itself, so don't read them as exact.
 
@@ -428,7 +428,7 @@ A row with `no spread observed` has its dot and no bars. A solid line marks rati
 configured, dashed lines mark 1 + margin and 1 / (1 + margin) and the axis includes them; without
 one there are no margin lines. The bootstrap columns and `ratio_of_means` are not drawn. The x
 label is `Threads (num)`, the y label `2A / 2B throughput ratio`, and the title is
-`MB1 (without finalization) — 2A / 2B, ` followed by `geometric mean of per-rerun ratios`, with the second line
+`MB1 (without finalization) 2A / 2B, ` followed by `geometric mean of per-rerun ratios`, with the second line
 `with paired log-t interval error bars across reruns` when a bar is drawn. The plot has no other text and adds no
 warning; verdicts, notes and flags stay in the table.
 

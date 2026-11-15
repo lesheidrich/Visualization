@@ -276,7 +276,7 @@ def render_ratio(table, config, benchmark):
     ax.set_xlabel("Threads (num)")
     ax.set_ylabel("2A / 2B throughput ratio")
     second = interval_line("paired log-t interval") if drawn["equiv"].any() or drawn["diff"].any() else None
-    ax.set_title(title_lines(f"{benchmark_name(benchmark)} \u2014 2A / 2B, geometric mean of per-rerun ratios", second))
+    ax.set_title(title_lines(f"{benchmark_name(benchmark)} 2A / 2B, geometric mean of per-rerun ratios", second))
     ax.spines[["top", "right"]].set_visible(False)
     ax.legend(handles=handles, bbox_to_anchor=(1.02, 1), loc="upper left")
     return fig

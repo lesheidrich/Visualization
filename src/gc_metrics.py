@@ -347,14 +347,14 @@ def render_alloc(averages, config, benchmark, *, strategies, threads):
     """Bars of the mean of reruns of gc_alloc_rate_norm (bytes/op) with error bars of the chosen method."""
     return _render_bars(averages, config, strategies=strategies, threads=threads, metric=ALLOC,
                         ylabel=f"{ALLOC} (bytes/op)",
-                        title=f"{benchmark_name(benchmark)} \u2014 GC allocation rate (norm)")
+                        title=f"{benchmark_name(benchmark)} GC allocation rate (norm)")
 
 
 def render_batch_fill(averages, config, benchmark, *, strategies, threads):
     """Bars of the mean of reruns of batch_fill, axis from 0 to at least 1, with error bars of the chosen method."""
     return _render_bars(averages, config, strategies=strategies, threads=threads, metric=FILL,
                         min_top=1, ylabel=f"{FILL} (batch_bytes / cfg_batchDesiredBytes)",
-                        title=f"{benchmark_name(benchmark)} \u2014 batch fill")
+                        title=f"{benchmark_name(benchmark)} batch fill")
 
 
 def _warn_without_interval(averages, benchmark, metric, method):
@@ -393,7 +393,7 @@ def render_gc_time(averages, config, benchmark, *, strategies, threads):
     """Bars of the mean of reruns of gc_time_pct (%) with error bars of the chosen method; axis top rounded up."""
     fig = _render_bars(averages, config, strategies=strategies, threads=threads, metric=TIME_PCT,
                        ylabel="GC time (% of measurement time)",
-                       title=f"{benchmark_name(benchmark)} \u2014 GC time share of measurement")
+                       title=f"{benchmark_name(benchmark)} GC time share of measurement")
     known = averages[averages[TIME_PCT].notna()]
     drawn = known[TIME_PCT].tolist()
     low, high = interval_columns(config.ci_method, TIME_PCT)
@@ -426,7 +426,7 @@ def run(config):
             (table if index else sorted_for_csv(table, config)).to_csv(directory / filename, index=index)
             paths.append(directory / filename)
         fig = render_pauses(data, benchmark_medians, config,
-                            f"{benchmark_name(benchmark)} \u2014 max pauses, log scale (all reruns)",
+                            f"{benchmark_name(benchmark)} max pauses, log scale (all reruns)",
                             strategies=strategy_order(data, config),
                             threads=sorted(int(n) for n in data["threads_blobshuffle"].unique()))
         import matplotlib.pyplot as plt

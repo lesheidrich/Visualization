@@ -141,10 +141,10 @@ def test_thrpt_titles_through_run_name_only_drawn_error_bars(config, monkeypatch
     titles = capture_titles(thrpt, monkeypatch)
     quiet(thrpt.run, config)
     stem = f"thrpt_{BENCH}_"
-    assert titles[stem + "r01"] == "MB1 (without finalization) — throughput, rerun 01"                      # every bound blank
-    assert titles[stem + "r02"] == f"MB1 (without finalization) — throughput, rerun 02\nwith 99.9% JMH confidence bounds"
-    assert titles[stem + "r03"] == f"MB1 (without finalization) — throughput, rerun 03\nwith 99.9% JMH confidence bounds"
-    assert titles[stem + "avg"] == f"MB1 (without finalization) — throughput\nwith 95% t-interval error bars across reruns"
+    assert titles[stem + "r01"] == "MB1 (without finalization) throughput, rerun 01"                      # every bound blank
+    assert titles[stem + "r02"] == f"MB1 (without finalization) throughput, rerun 02\nwith 99.9% JMH confidence bounds"
+    assert titles[stem + "r03"] == f"MB1 (without finalization) throughput, rerun 03\nwith 99.9% JMH confidence bounds"
+    assert titles[stem + "avg"] == f"MB1 (without finalization) throughput\nwith 95% t-interval error bars across reruns"
     assert finite_segments(titles[stem + "r01:figure"].axes[0]) == []
     assert len(finite_segments(titles[stem + "r02:figure"].axes[0])) == 1       # only base is drawn
 
@@ -163,8 +163,8 @@ def test_speedup_titles_through_run(config, monkeypatch):
     titles = capture_titles(speedup, monkeypatch)
     quiet(speedup.run, config)
     stem = f"speedup_{BENCH}_"
-    assert titles[stem + "r01"] == "MB1 (without finalization) — speedup vs. Base (dimensionless), rerun 01"
-    assert titles[stem + "avg"] == f"MB1 (without finalization) — speedup vs. Base (dimensionless)\nwith 95% paired Fieller interval error bars across reruns"
+    assert titles[stem + "r01"] == "MB1 (without finalization) speedup vs. Base (dimensionless), rerun 01"
+    assert titles[stem + "avg"] == f"MB1 (without finalization) speedup vs. Base (dimensionless)\nwith 95% paired Fieller interval error bars across reruns"
 
 
 def test_thrpt_one_rerun_writes_files_and_draws_no_error_bar_on_the_aggregate(config, monkeypatch):
@@ -175,7 +175,7 @@ def test_thrpt_one_rerun_writes_files_and_draws_no_error_bar_on_the_aggregate(co
     assert sorted(p.name for p in paths) == [f"thrpt_{BENCH}_avg.csv", f"thrpt_{BENCH}_avg.png",
                                               f"thrpt_{BENCH}_r01.csv", f"thrpt_{BENCH}_r01.png"]
     aggregate = f"thrpt_{BENCH}_avg"
-    assert titles[aggregate] == f"MB1 (without finalization) — throughput"
+    assert titles[aggregate] == f"MB1 (without finalization) throughput"
     assert finite_segments(titles[aggregate + ":figure"].axes[0]) == []
     assert len(finite_segments(titles[f"thrpt_{BENCH}_r01:figure"].axes[0])) == 2   # ledger bounds
     avg = pd.read_csv(next(p for p in paths if p.name.endswith("_avg.csv")))

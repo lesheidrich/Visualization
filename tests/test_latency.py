@@ -618,7 +618,7 @@ def test_unit_ecdf_band_runs_sideways_with_the_chosen_method(tmp_path, monkeypat
         assert float(vertices[:, 0].min()) == pytest.approx(max(low, 0), abs=1e-3)   # x is latency, drawn from zero
         assert float(vertices[:, 0].max()) == pytest.approx(high, abs=1e-3)
         assert set(np.round(vertices[:, 1], 6)) >= {0.5, 1.0}                       # y is the fraction
-        assert fig._suptitle.get_text() == f"MB1 (without finalization) — latency ECDF\n{BANDS[title]}"
+        assert fig._suptitle.get_text() == f"MB1 (without finalization) latency ECDF\n{BANDS[title]}"
 
 
 def test_unit_ecdf_band_pairs_each_fraction_with_its_own_interval(tmp_path, monkeypatch, capsys):
@@ -647,7 +647,7 @@ def test_spec_ecdf_no_interval_has_no_band_and_no_method_in_title(tmp_path, monk
     _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 1, 1]))
     fig = figures[ECDF]
     assert not bands(fig.axes[0]) and not fig.axes[0].containers
-    assert fig._suptitle.get_text() == f"MB1 (without finalization) — latency ECDF"
+    assert fig._suptitle.get_text() == f"MB1 (without finalization) latency ECDF"
     assert len(fig.axes[0].get_lines()) == 1
 
 

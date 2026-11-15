@@ -788,17 +788,17 @@ def _speedup_titles(tmp_path, monkeypatch, rows):
 
 
 def test_cli__speedup_title_says_mean_of_reruns_never_average(tmp_path, monkeypatch):
-    """WHEN speedup draws the across-reruns plot THEN line one is '<bench> — speedup, mean of reruns'."""
+    """WHEN speedup draws the across-reruns plot THEN line one is '<bench> speedup, mean of reruns'."""
     titles = _speedup_titles(tmp_path, monkeypatch, sp_rows([100, 104, 96], [200, 210, 190]))
     first = titles[f"speedup_{BENCH}_avg"].split("\n")
-    assert first[0] == f"MB1 (without finalization) — speedup vs. Base (dimensionless)" and "average" not in " ".join(titles.values()).lower()
+    assert first[0] == f"MB1 (without finalization) speedup vs. Base (dimensionless)" and "average" not in " ".join(titles.values()).lower()
     assert first[1] == "with 95% paired Fieller interval error bars across reruns"
 
 
 def test_cli__no_ci_at_all_means_no_error_bars_line(tmp_path, monkeypatch):
     """WHEN no plotted row has a CI (one rerun) THEN the title has no Error bars line."""
     titles = _speedup_titles(tmp_path, monkeypatch, sp_rows([100], [200]))
-    assert titles[f"speedup_{BENCH}_avg"] == f"MB1 (without finalization) — speedup vs. Base (dimensionless)"
+    assert titles[f"speedup_{BENCH}_avg"] == f"MB1 (without finalization) speedup vs. Base (dimensionless)"
 
 
 def test_cli__small_interval_bar_is_dark_thin_capped_and_on_top(config):

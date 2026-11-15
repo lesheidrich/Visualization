@@ -132,25 +132,25 @@ def _plots():
     plots = {}
     for bench, name in ((MB1, N1), (MB2, N2)):
         for r in ("1", "2", "3"):
-            plots[f"thrpt_{bench}_r{r}"] = ("Threads (num)", "Throughput (ops/s)", f"{name} — throughput, rerun {r}", "jmh")
+            plots[f"thrpt_{bench}_r{r}"] = ("Threads (num)", "Throughput (ops/s)", f"{name} throughput, rerun {r}", "jmh")
             plots[f"speedup_{bench}_r{r}"] = ("Threads (num)", "Speedup",
-                                              f"{name} — speedup vs. Base (dimensionless), rerun {r}", None)
-        plots[f"thrpt_{bench}_avg"] = ("Threads (num)", "Throughput (ops/s)", f"{name} — throughput", "bars")
-        plots[f"speedup_{bench}_avg"] = ("Threads (num)", "Speedup", f"{name} — speedup vs. Base (dimensionless)", "fieller")
-        plots[f"latency_{bench}_ecdf"] = ("Latency (ns/op)", "Percentile", f"{name} — latency ECDF", "bands")
-        plots[f"latency_{bench}_percentiles"] = ("Threads (num)", "Log latency (ns/op)", f"{name} — latency percentiles", "bands")
+                                              f"{name} speedup vs. Base (dimensionless), rerun {r}", None)
+        plots[f"thrpt_{bench}_avg"] = ("Threads (num)", "Throughput (ops/s)", f"{name} throughput", "bars")
+        plots[f"speedup_{bench}_avg"] = ("Threads (num)", "Speedup", f"{name} speedup vs. Base (dimensionless)", "fieller")
+        plots[f"latency_{bench}_ecdf"] = ("Latency (ns/op)", "Percentile", f"{name} latency ECDF", "bands")
+        plots[f"latency_{bench}_percentiles"] = ("Threads (num)", "Log latency (ns/op)", f"{name} latency percentiles", "bands")
         plots[f"latency_{bench}_spectrum"] = ("Percentile", "Log latency (ns/op)",
-                                              f"{name} — latency percentile spectrum", "bands")
+                                              f"{name} latency percentile spectrum", "bands")
         plots[f"gc_{bench}_gc_alloc_rate_norm"] = ("Threads (num)", "gc_alloc_rate_norm (bytes/op)",
-                                                   f"{name} — GC allocation rate (norm)", "bars")
+                                                   f"{name} GC allocation rate (norm)", "bars")
         plots[f"gc_{bench}_pauses_max"] = ("Threads (num)", "Log max pauses (ms)",
-                                           f"{name} — max pauses, log scale (all reruns)", None)
+                                           f"{name} max pauses, log scale (all reruns)", None)
         plots[f"gc_{bench}_gc_time_pct"] = ("Threads (num)", "GC time (% of measurement time)",
-                                            f"{name} — GC time share of measurement", "bars")
+                                            f"{name} GC time share of measurement", "bars")
         plots[f"compare_{bench}_ratio"] = ("Threads (num)", "2A / 2B throughput ratio",
-                                           f"{name} — 2A / 2B, geometric mean of per-rerun ratios", "logt")
+                                           f"{name} 2A / 2B, geometric mean of per-rerun ratios", "logt")
     plots[f"gc_{MB2}_batch_fill"] = ("Threads (num)", "batch_fill (batch_bytes / cfg_batchDesiredBytes)",
-                                     f"{N2} — batch fill", "bars")
+                                     f"{N2} batch fill", "bars")
     return plots
 
 
@@ -181,10 +181,10 @@ def test_every_plot_is_covered(output):
 def test_the_titles_are_pinned_literally_for_one_plot_each(output):
     method, seen, _ = output
     name = {"t": "95% t-interval", "resampled": "95% percentile-bootstrap interval"}[method]
-    assert seen[f"thrpt_{MB1}_avg"]["title"] == f"MB1 (without finalization) — throughput\nwith {name} error bars across reruns"
-    assert seen[f"thrpt_{MB1}_r1"]["title"] == "MB1 (without finalization) — throughput, rerun 1\nwith 99.9% JMH confidence bounds"
-    assert seen[f"latency_{MB2}_ecdf"]["title"] == f"MB2 (with finalization) — latency ECDF\nwith {name} bands across reruns"
-    assert seen[f"gc_{MB1}_pauses_max"]["title"] == "MB1 (without finalization) — max pauses, log scale (all reruns)"
+    assert seen[f"thrpt_{MB1}_avg"]["title"] == f"MB1 (without finalization) throughput\nwith {name} error bars across reruns"
+    assert seen[f"thrpt_{MB1}_r1"]["title"] == "MB1 (without finalization) throughput, rerun 1\nwith 99.9% JMH confidence bounds"
+    assert seen[f"latency_{MB2}_ecdf"]["title"] == f"MB2 (with finalization) latency ECDF\nwith {name} bands across reruns"
+    assert seen[f"gc_{MB1}_pauses_max"]["title"] == "MB1 (without finalization) max pauses, log scale (all reruns)"
 
 
 @pytest.mark.parametrize("stem", [s for s in sorted(PLOTS) if s.startswith("speedup")])
