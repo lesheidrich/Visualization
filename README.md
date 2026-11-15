@@ -100,7 +100,7 @@ strategy identifiers (trimmed lowercase, with a final `.0` removed), not labels.
 
 `plot_samples/` holds example PNGs from a 3-rerun ledger, with no tables or ledger. They are not thesis
 results. Older compare folders keep the legend wording of their time. The latency plots show `ci.method: t`. `preview_gc_time` is an older preview
-with an automatic y-axis; the real `gc_time_pct` plots are in `2026-11-03_09-05-42_gc_pauses`.
+with an automatic y-axis; the real `gc_time_pct` plots are in `2026-11-15_19-46-10_gc_pauses`.
 
 ## Base reference line
 
