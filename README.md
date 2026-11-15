@@ -369,8 +369,8 @@ requested or has no `batch_fill` mean, no file is written. The plot has no notes
   and one line per strategy. Latency (ns per op) is across on a linear axis, the percentile up on a linear axis from 50 to 100.
   Straight lines join the mean of reruns at `p50`, `p90`, `p95`, `p99`, `p99_9`, `p99_99` and `p100`, with no smoothing. Bands run
   sideways between the low and high columns of `ci.method` at alpha 0.3, and a lone interval is a horizontal error bar. It is not a
-  true ECDF: the ledger holds only these fixed percentiles, not raw samples. The x axis runs from the lowest drawn value to the highest,
-  with 5% padding and not below zero; a low end below zero is drawn at zero and warns once per group and percentile, and the table keeps the true value.
+  true ECDF: the ledger holds only these fixed percentiles, not raw samples. The x axis runs from the lowest mean to the highest,
+  with 5% padding and not below zero; interval ends do not widen it, so a band past the edge is cut off; a low end below zero is drawn at zero and warns once per group and percentile, and the table keeps the true value.
 
 The spectrum and percentile vs N plots show the mean of reruns on a shared log y axis, with lines at alpha 1 and bands at alpha 0.3 from the method `ci.method`
 chooses; the title names it. There are no per-rerun plots. The axis bottom is the lowest mean divided by 1.25 and the top is the highest mean or upper

@@ -160,14 +160,9 @@ def warn_unplottable(averages, benchmark, config):
 
 
 def ecdf_limits(table, config):
-    """(left, right) of the linear ECDF x axis: drawn means and interval ends (lows not below zero), 5% padding."""
-    columns = tuple(ECDF_FRACTIONS)
-    means = table[list(columns)].to_numpy(dtype=float)
-    lows = table[[interval_columns(config.ci_method, c)[0] for c in columns]].to_numpy(dtype=float)
-    highs = table[[interval_columns(config.ci_method, c)[1] for c in columns]].to_numpy(dtype=float)
-    lows, highs = np.maximum(lows[np.isfinite(lows)], 0), highs[np.isfinite(highs)]
-    low = float(min(means.min(), *lows)) if len(lows) else float(means.min())
-    high = float(max(means.max(), *highs)) if len(highs) else float(means.max())
+    """(left, right) of the linear ECDF x axis: the drawn means only, 5% padding; bands past it are cut off."""
+    means = table[list(ECDF_FRACTIONS)].to_numpy(dtype=float)
+    low, high = float(means.min()), float(means.max())
     pad = ECDF_PADDING * (high - low)
     if pad == 0:  # one drawn value only: pad by 5% of it, or by 1 at zero
         pad = ECDF_PADDING * abs(high) or 1.0

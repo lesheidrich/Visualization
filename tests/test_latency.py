@@ -698,15 +698,29 @@ def test_spec_ecdf_limits(config):
     assert latency.ecdf_limits(_averages(means), config) == pytest.approx((50, 1150))
 
 
-def test_unit_ecdf_limits_use_interval_ends_and_stop_at_zero(config):
-    # Lowest drawn value is 0 (a low end of -50 is drawn at zero), highest is the upper end 1000.
+def test_unit_ecdf_limits_ignore_interval_ends(config):
+    # Owner 2026-11-15: the axis fits the lines; a low end of -50 or an upper end of 1000 does not widen it.
     means = (100, 200, 300, 400, 500, 600, 700)
     lows, highs = [-50] + [np.nan] * 6, [np.nan] * 6 + [1000]
-    assert latency.ecdf_limits(_averages(means, lows, highs), config) == pytest.approx((0, 1050))
-    # Chosen method: resampled columns are used, t columns are not.
+    assert latency.ecdf_limits(_averages(means, lows, highs), config) == pytest.approx((70, 730))
     resampled = Config_with(config, "resampled")
-    assert latency.ecdf_limits(_averages(means, lows, highs), resampled) == pytest.approx((70, 730))
-    assert latency.ecdf_limits(_averages(means, lows, highs, "ci"), resampled) == pytest.approx((0, 1050))
+    assert latency.ecdf_limits(_averages(means, lows, highs, "ci"), resampled) == pytest.approx((70, 730))
+
+
+def test_unit_ecdf_limits_stop_at_zero(config):
+    assert latency.ecdf_limits(_averages((0, 10, 20, 30, 40, 50, 100)), config) == pytest.approx((0, 105))
+
+
+def test_feature_ecdf_axis_fits_the_lines_on_wide_intervals(tmp_path, monkeypatch, capsys):
+    # p100 varies wildly across reruns, so its t upper end is far past every mean; the axis ignores it.
+    rows = [row("1a", 1, f"{i + 1:02d}", (100, 120, 130, 150, 200, 300, top)) for i, top in enumerate((400, 500, 4000))]
+    _, folder, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    avg = read_csv(folder / f"latency_{MB1}_avg.csv").iloc[0]
+    assert float(avg["p100_t_high"]) > 5000
+    mean_top = (400 + 500 + 4000) / 3
+    left, right = figures[ECDF].axes[0].get_xlim()
+    assert right == pytest.approx(mean_top + 0.05 * (mean_top - 100))
+    assert left == pytest.approx(100 - 0.05 * (mean_top - 100))
 
 
 def test_unit_ecdf_limits_with_one_value_do_not_collapse(config):
@@ -735,7 +749,7 @@ def test_spec_ecdf_lower_end_below_zero_drawn_at_zero_with_one_warning(tmp_path,
     assert len(set(found)) == 7
     vertices = bands(figures[ECDF].axes[0])[0].get_paths()[0].vertices
     assert float(vertices[:, 0].min()) == 0
-    assert figures[ECDF].axes[0].get_xlim()[0] == 0
+    assert figures[ECDF].axes[0].get_xlim() == pytest.approx((190, 210))  # axis fits the means; band cut off
     assert float(read_csv(folder / f"latency_{MB1}_avg.csv").p99_t_low[0]) == pytest.approx(-230.2653, abs=1e-3)
 
 
