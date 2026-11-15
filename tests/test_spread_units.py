@@ -86,8 +86,14 @@ def test_unit_malformed_spread_number_fails_with_the_row(column, value):
 
 @pytest.mark.parametrize("value", ["[1, x]", "{\"a\": 1}", "[1, true]", "[1, NaN]", "1.5"])
 def test_unit_malformed_stdevs_fails_with_the_row(value):
-    with pytest.raises(ValueError, match=r"Invalid stdevs at ledger row\(s\) \[2\]"):
+    with pytest.raises(ValueError, match=r"Invalid stdevs at ledger row\(s\) \[2\]: \[.*\]") as caught:
         normalize([spread_row("ops/ms", stdevs=value)])
+    assert repr(value) in str(caught.value)  # the bad text is named
+
+
+def test_unit_stdevs_keep_the_ledger_list_format():
+    row = normalize([spread_row("ops/ms", stdevs="[0.25,0.5]")]).iloc[0]
+    assert row["stdevs"] == "[250.0,500.0]"
 
 
 def test_integration_per_rerun_tables_hold_spread_in_ops_per_second(tmp_path, capsys):

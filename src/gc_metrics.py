@@ -344,7 +344,7 @@ def _render_bars(averages, config, *, strategies, threads, metric, title, ylabel
 
 
 def render_alloc(averages, config, benchmark, *, strategies, threads):
-    """Bars of the mean of reruns of gc_alloc_rate_norm (B/op) with error bars of the chosen method."""
+    """Bars of the mean of reruns of gc_alloc_rate_norm (bytes/op) with error bars of the chosen method."""
     return _render_bars(averages, config, strategies=strategies, threads=threads, metric=ALLOC,
                         ylabel=f"{ALLOC} (bytes/op)",
                         title=f"{benchmark_name(benchmark)} \u2014 GC allocation rate (norm)")

@@ -38,7 +38,7 @@ def _rows(frame, mask):
 
 
 def normalize_sample(frame, config):
-    """Select and check `sample` rows; percentiles come out in ns per op."""
+    """Select and check `sample` rows; percentiles come out in ns/op."""
     missing = REQUIRED - set(frame.columns)
     if missing:
         raise ValueError(f"Missing ledger column(s): {sorted(missing)}")
@@ -349,7 +349,7 @@ def render_ecdf(averages, config, benchmark, *, strategies, threads):
 
 
 def render_percentiles(averages, config, benchmark, *, strategies, threads):
-    """Panels p50, p95 and p99: x = BlobShuffle threads; one thread count draws a marker and error bar."""
+    """Panels p50, p95 and p99: x = threads; one thread count draws a marker and error bar."""
     import matplotlib
 
     if not config.show:

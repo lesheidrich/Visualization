@@ -159,7 +159,7 @@ def _convert_spread(frame, factors):
             frame[column] = numeric(frame.assign(**{column: frame[column].fillna("")}), column, optional=True) * factors
     if SPREAD_LIST not in frame:
         return
-    converted, bad = [], []
+    converted, bad, shown = [], [], []
     for raw, factor, row in zip(frame[SPREAD_LIST].fillna("").astype(str).str.strip(), factors, frame["source_row"]):
         if raw == "":
             converted.append("")
@@ -171,10 +171,11 @@ def _convert_spread(frame, factors):
                 raise ValueError
         except ValueError:
             bad.append(row)
+            shown.append(raw)
             continue
-        converted.append(json.dumps([v * factor for v in values]))
+        converted.append(json.dumps([v * factor for v in values], separators=(",", ":")))
     if bad:
-        raise ValueError(f"Invalid {SPREAD_LIST} at ledger row(s) {bad}")
+        raise ValueError(f"Invalid {SPREAD_LIST} at ledger row(s) {bad}: {shown}")
     frame[SPREAD_LIST] = converted
 
 
