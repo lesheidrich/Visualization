@@ -1,4 +1,4 @@
-"""Tail latency from `sample` rows: tables, percentile spectrum plot and percentile vs N plot."""
+"""Tail latency from `sample` rows: tables, percentile spectrum plot, percentile vs N plot and ECDF-style plot."""
 import json
 import math
 
@@ -17,6 +17,10 @@ PERCENTILES = (*SPECTRUM, "p99_99", "p100")  # The tables hold these; p99_99 and
 PANELS = ("p50", "p95", "p99")
 TICK_LABELS = ("50", "90", "95", "99", "99.9")
 X_POSITIONS = tuple(-math.log10(1 - fraction) for fraction in SPECTRUM.values())  # Minus log10 of (1 - fraction).
+ECDF_FRACTIONS = {"p50": 0.5, "p90": 0.9, "p95": 0.95, "p99": 0.99, "p99_9": 0.999, "p99_99": 0.9999, "p100": 1.0}
+ECDF_TICKS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+ECDF_TICK_LABELS = ("50", "60", "70", "80", "90", "100")
+ECDF_PADDING = 0.05
 UNIT = "ns/op"
 UNIT_FACTORS = {"ns/op": 1, "us/op": 1_000, "ms/op": 1_000_000, "s/op": 1_000_000_000}
 LINE_ALPHA = 1
@@ -155,6 +159,32 @@ def warn_unplottable(averages, benchmark, config):
                      "drawn at the axis bottom, the table keeps the true value")
 
 
+def ecdf_limits(table, config):
+    """(left, right) of the linear ECDF x axis: drawn means and interval ends (lows not below zero), 5% padding."""
+    columns = tuple(ECDF_FRACTIONS)
+    means = table[list(columns)].to_numpy(dtype=float)
+    lows = table[[interval_columns(config.ci_method, c)[0] for c in columns]].to_numpy(dtype=float)
+    highs = table[[interval_columns(config.ci_method, c)[1] for c in columns]].to_numpy(dtype=float)
+    lows, highs = np.maximum(lows[np.isfinite(lows)], 0), highs[np.isfinite(highs)]
+    low = float(min(means.min(), *lows)) if len(lows) else float(means.min())
+    high = float(max(means.max(), *highs)) if len(highs) else float(means.max())
+    pad = ECDF_PADDING * (high - low)
+    if pad == 0:  # one drawn value only: pad by 5% of it, or by 1 at zero
+        pad = ECDF_PADDING * abs(high) or 1.0
+    return max(low - pad, 0.0), high + pad
+
+
+def warn_ecdf_below_zero(averages, benchmark, config):
+    """Plot step: one warning per group and percentile whose drawn band low end is below zero."""
+    for _, row in averages.iterrows():
+        name = f"{benchmark}/{row['strategy']}/threads={row['threads_blobshuffle']}"
+        for column in ECDF_FRACTIONS:
+            low = row[interval_columns(config.ci_method, column)[0]]
+            if pd.notna(low) and low < 0:
+                warn(f"ECDF latency low end below zero for {name} at {column}: "
+                     "drawn at zero, the table keeps the true value")
+
+
 def _series(data, columns, method, bottom):
     """Means (blank when not positive) and band ends (lows raised to the axis bottom), in `columns` order."""
     means = data[list(columns)].to_numpy(dtype=float)
@@ -181,13 +211,28 @@ def _draw_interval(ax, x, means, lows, highs, colour):
     return bool(known.any())
 
 
+def _draw_interval_sideways(ax, y, means, lows, highs, colour):
+    """Like _draw_interval with latency across: band over runs of neighbours, horizontal error bar on a lone one."""
+    y = np.asarray(y, dtype=float)
+    known = np.isfinite(lows) & np.isfinite(means)
+    before = np.r_[False, known[:-1]]
+    after = np.r_[known[1:], False]
+    alone = known & ~before & ~after
+    if alone.any():
+        error = np.maximum(np.vstack([means[alone] - lows[alone], highs[alone] - means[alone]]), 0)
+        ax.errorbar(means[alone], y[alone], xerr=error, fmt="none", ecolor=colour, capsize=4, zorder=3)
+    joined = known & ~alone
+    if joined.any():
+        ax.fill_betweenx(y, np.where(joined, lows, np.nan), np.where(joined, highs, np.nan), color=colour,
+                         alpha=BAND_ALPHA, linewidth=0, zorder=2)
+    return bool(known.any())
+
+
 def _colour(config, strategy, position, palette):
     return config.colors.get(strategy, palette(position % 10))
 
 
 def _finish(fig, axes, config, strategies, palette, present, title, drawn, ylabel_axis):
-    from matplotlib.lines import Line2D
-
     for ax in axes:
         ax.set_yscale("log")
         ax.yaxis.set_major_formatter(PlainLogFormatter(labelOnlyBase=False))
@@ -196,6 +241,12 @@ def _finish(fig, axes, config, strategies, palette, present, title, drawn, ylabe
         ax.spines[["top", "right"]].set_visible(False)
     ylabel_axis.set_ylabel("Latency (ns per op, log scale)")
     fig.suptitle(f"{title}\nBands: {method_title(config.ci_method)}" if drawn else title)
+    return _legend(fig, config, strategies, palette, present)
+
+
+def _legend(fig, config, strategies, palette, present):
+    from matplotlib.lines import Line2D
+
     handles = [Line2D([], [], color=_colour(config, s, k, palette), marker="o", markersize=4, linewidth=1.8,
                       label=config.labels.get(s, s))
                for k, s in enumerate(strategies) if s in present]
@@ -237,6 +288,48 @@ def render_spectrum(averages, config, benchmark, *, strategies, threads):
     axes[0].set_ylim(bottom, top)
     title = f"{benchmark} — latency percentile spectrum, mean of reruns"
     return _finish(fig, axes, config, strategies, palette, present, title, drawn, axes[0])
+
+
+def render_ecdf(averages, config, benchmark, *, strategies, threads):
+    """ECDF-style plot: x = latency, y = percentile fraction, both linear; one panel per thread count."""
+    import matplotlib
+
+    if not config.show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    width, height = config.figsize
+    fig, axes = plt.subplots(1, len(threads), sharex=True, sharey=True, squeeze=False,
+                             figsize=(max(width, 3.2 * len(threads)), height))
+    axes = axes[0]
+    palette = matplotlib.colormaps["tab10"]
+    columns = tuple(ECDF_FRACTIONS)
+    fractions = list(ECDF_FRACTIONS.values())
+    drawn = False
+    present = set()
+    for ax, n in zip(axes, threads):
+        for k, strategy in enumerate(strategies):
+            data = averages[averages["strategy"].eq(strategy) & averages["threads_blobshuffle"].eq(n)]
+            if data.empty:
+                continue
+            _, lows, highs = _series(data, columns, config.ci_method, 0.0)  # lows raised to zero
+            means = data[list(columns)].to_numpy(dtype=float)  # zero is a valid point on a linear axis
+            colour = _colour(config, strategy, k, palette)
+            present.add(strategy)
+            ax.plot(means[0], fractions, marker="o", markersize=4, linewidth=1.8, color=colour, alpha=LINE_ALPHA,
+                    zorder=3, clip_on=False)
+            drawn = _draw_interval_sideways(ax, fractions, means[0], lows[0], highs[0], colour) or drawn
+        ax.set_title(f"N = {n}")
+        ax.set_xlabel("Latency (ns per op)")
+        ax.grid(color="#ddd", zorder=0)
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].set_xlim(*ecdf_limits(averages, config))
+    axes[0].set_ylim(0.5, 1.0)
+    axes[0].set_yticks(ECDF_TICKS, ECDF_TICK_LABELS)
+    axes[0].set_ylabel("Percentile")
+    title = f"{benchmark} — latency ECDF, mean of reruns"
+    fig.suptitle(f"{title}\nBands: {method_title(config.ci_method)}" if drawn else title)
+    return _legend(fig, config, strategies, palette, present)
 
 
 def render_percentiles(averages, config, benchmark, *, strategies, threads):
@@ -297,9 +390,11 @@ def run(config):
             sorted_for_csv(table, config).to_csv(path, index=False)
             paths.append(path)
         warn_unplottable(summary, benchmark, config)
+        warn_ecdf_below_zero(summary, benchmark, config)
         strategies = strategy_order(data, config)
         threads = sorted(int(n) for n in data["threads_blobshuffle"].unique())
-        for part, render in (("spectrum", render_spectrum), ("percentiles", render_percentiles)):
+        for part, render in (("spectrum", render_spectrum), ("percentiles", render_percentiles),
+                              ("ecdf", render_ecdf)):
             fig = render(summary, config, benchmark, strategies=strategies, threads=threads)
             try:
                 paths.extend(save_figure(fig, directory / output_stem("latency", name, part), config))

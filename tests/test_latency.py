@@ -221,7 +221,8 @@ def test_spec_files(tmp_path, monkeypatch, capsys):
     code, folder, _, _, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
     assert code == 0 and folder.name.endswith("_latency")
     assert sorted(p.name for p in folder.iterdir()) == sorted(
-        [f"latency_{MB1}_r_all.csv", f"latency_{MB1}_avg.csv", f"latency_{MB1}_spectrum.png", f"latency_{MB1}_percentiles.png"])
+        [f"latency_{MB1}_r_all.csv", f"latency_{MB1}_avg.csv", f"latency_{MB1}_spectrum.png", f"latency_{MB1}_percentiles.png",
+         f"latency_{MB1}_ecdf.png"])
 
 
 def test_spec_positions_and_values(tmp_path, monkeypatch, capsys):
@@ -447,7 +448,7 @@ def test_spec_p100_stays_out_of_the_plot(tmp_path, monkeypatch, capsys):
     ax = figures[f"latency_{MB1}_spectrum"].axes[0]
     assert ax.get_ylim() == pytest.approx((80, 175))     # 100 / 1.25 and 140 * 1.25: no group's p99_99 or p100
     assert len(ax.get_lines()[0].get_ydata()) == 5 and not bands(ax)
-    assert not [m for m in messages if "p100" in m and "band" in m]
+    assert not [m for m in messages if "p100" in m and "band" in m and "ECDF" not in m]
     table = read_csv(folder / f"latency_{MB1}_avg.csv").iloc[0]
     # 200, 200, 90000: mean 30133.33, SD = 89800 / sqrt(3), half = 4.302653 * 89800 / 3 = 128792.74
     assert float(table.p100) == pytest.approx(30133.33, abs=0.01)
@@ -483,7 +484,7 @@ def test_spec_p99_99_stays_out_of_the_plot(tmp_path, monkeypatch, capsys):
     ax = figures[f"latency_{MB1}_spectrum"].axes[0]
     assert ax.get_ylim() == pytest.approx((80, 175))     # a huge p99_99 does not raise the top
     assert len(ax.get_lines()[0].get_ydata()) == 5 and not bands(ax)
-    assert not [m for m in messages if "p99_99" in m]
+    assert not [m for m in messages if "p99_99" in m and not m.startswith("ECDF")]   # the spectrum stays silent
     table = read_csv(folder / f"latency_{MB1}_avg.csv").iloc[0]
     assert float(table.p99_99) == pytest.approx((150 + 150 + 80000) / 3, abs=0.01)
     assert "p99_99_t_low" in table.index and "p99_99_ci_high" in table.index
@@ -527,6 +528,283 @@ def test_unit_all_zero_still_draws(tmp_path, monkeypatch, capsys):
     assert code == 0 and (folder / f"latency_{MB1}_spectrum.png").is_file()
 
 
+# ------------------------------------------------------------------------ ECDF plot
+
+ECDF = f"latency_{MB1}_ecdf"
+ECDF_POINTS = [(100, 0.5), (120, 0.9), (130, 0.95), (150, 0.99), (200, 0.999), (300, 0.9999), (900, 1.0)]
+
+
+def ecdf_rows(values=(100, 120, 130, 150, 200, 300, 900), strategy="1a", threads=1):
+    return [row(strategy, threads, f"{i + 1:02d}", values) for i in range(3)]
+
+
+def test_spec_ecdf_points(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, ecdf_rows())
+    line = figures[ECDF].axes[0].get_lines()[0]
+    assert line.get_xdata() == pytest.approx([x for x, _ in ECDF_POINTS])
+    assert line.get_ydata() == pytest.approx([y for _, y in ECDF_POINTS])
+    assert line.get_marker() == "o" and line.get_linestyle() == "-"       # straight segments, markers, no smoothing
+
+
+def test_unit_ecdf_points_are_means_of_reruns(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
+    line = figures[ECDF].axes[0].get_lines()[0]
+    assert line.get_xdata() == pytest.approx([2 * v for v in BASE_VALUES])     # mean of scales 1, 2, 3 is 2
+    assert list(line.get_ydata()) == [0.5, 0.9, 0.95, 0.99, 0.999, 0.9999, 1.0]
+
+
+def test_unit_ecdf_ignores_the_two_extra_ledger_percentiles(tmp_path, monkeypatch, capsys):
+    rows = [{**r, "p99_999": "9999999", "p99_9999": "9999999"} for r in ecdf_rows()]
+    _, folder, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    line = figures[ECDF].axes[0].get_lines()[0]
+    assert len(line.get_xdata()) == 7 and max(line.get_xdata()) == 900
+    assert tuple(latency.ECDF_FRACTIONS) == latency.PERCENTILES
+    assert "p99_999" not in read_csv(folder / f"latency_{MB1}_avg.csv")
+
+
+def test_spec_ecdf_linear_axes(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, ecdf_rows())
+    ax = figures[ECDF].axes[0]
+    assert ax.get_xscale() == "linear" and ax.get_yscale() == "linear"
+    assert ax.get_ylim() == (0.5, 1.0)
+
+
+def test_unit_ecdf_ticks_and_labels(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, ecdf_rows())
+    fig = figures[ECDF]
+    ax = fig.axes[0]
+    assert list(ax.get_yticks()) == pytest.approx([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["50", "60", "70", "80", "90", "100"]
+    assert ax.get_ylabel() == "Percentile" and ax.get_xlabel() == "Latency (ns per op)"
+    assert fig.texts == [fig._suptitle] and not ax.texts                  # no notes on the plot
+
+
+def test_unit_ecdf_panels_share_axes_and_follow_the_spectrum(tmp_path, monkeypatch, capsys):
+    rows = group("base", 1, [1, 2, 3])
+    for n in (1, 2, 4):
+        rows += group("1a", n, [1, 2, 3])
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    fig, spectrum = figures[ECDF], figures[f"latency_{MB1}_spectrum"]
+    assert [a.get_title() for a in fig.axes] == ["N = 1", "N = 2", "N = 4"]
+    assert [len(a.get_lines()) for a in fig.axes] == [2, 1, 1]
+    assert fig.axes[0].get_shared_x_axes().joined(fig.axes[0], fig.axes[2])
+    assert fig.axes[0].get_shared_y_axes().joined(fig.axes[0], fig.axes[2])
+    assert [t.get_text() for t in fig.legends[0].get_texts()] == ["Base", "S1_A"]
+    assert [to_rgba(h.get_color()) for h in fig.legends[0].get_lines()] == [
+        to_rgba(h.get_color()) for h in spectrum.legends[0].get_lines()]
+    assert [to_rgba(l.get_color()) for l in fig.axes[0].get_lines()] == [
+        to_rgba(l.get_color()) for l in spectrum.axes[0].get_lines()]
+
+
+def test_unit_ecdf_line_alpha_one_band_alpha_low_in_strategy_colour(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
+    ax = figures[ECDF].axes[0]
+    line = ax.get_lines()[0]
+    band = bands(ax)[0]
+    assert line.get_alpha() == 1 and band.get_alpha() == pytest.approx(0.3)
+    assert to_rgba(line.get_color())[:3] == pytest.approx(tuple(band.get_facecolor()[0][:3]))
+
+
+def test_unit_ecdf_band_runs_sideways_with_the_chosen_method(tmp_path, monkeypatch, capsys):
+    rows = [row("1a", 1, f"{i + 1:02d}", (v,) * 7) for i, v in enumerate((100, 100, 400))]
+    for method, low, high, title in (("t", -230.2653, 630.2653, "95% t interval of reruns"),
+                                     ("resampled", 100, 400, "95% percentile bootstrap of reruns")):
+        _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows, method=method)
+        fig = figures[ECDF]
+        vertices = bands(fig.axes[0])[0].get_paths()[0].vertices
+        assert float(vertices[:, 0].min()) == pytest.approx(max(low, 0), abs=1e-3)   # x is latency, drawn from zero
+        assert float(vertices[:, 0].max()) == pytest.approx(high, abs=1e-3)
+        assert set(np.round(vertices[:, 1], 6)) >= {0.5, 1.0}                       # y is the fraction
+        assert fig._suptitle.get_text() == f"{MB1} — latency ECDF, mean of reruns\nBands: {title}"
+
+
+def test_spec_ecdf_no_interval_has_no_band_and_no_method_in_title(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 1, 1]))
+    fig = figures[ECDF]
+    assert not bands(fig.axes[0]) and not fig.axes[0].containers
+    assert fig._suptitle.get_text() == f"{MB1} — latency ECDF, mean of reruns"
+    assert len(fig.axes[0].get_lines()) == 1
+
+
+def test_spec_ecdf_lone_interval_draws_a_horizontal_error_bar(tmp_path, monkeypatch, capsys):
+    # Percentiles p50 and p99 alone have spread: neighbours have none, so each is a lone error bar.
+    rows = [row("1a", 1, f"{i + 1:02d}", (a, 120, 130, b, 200, 300, 900)) for i, (a, b) in
+            enumerate(((100, 150), (100, 150), (400, 450)))]
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows, method="resampled")
+    fig = figures[ECDF]
+    ax = fig.axes[0]
+    assert not bands(ax)
+    segments = [s for s in ax.containers[0].lines[2][0].get_segments()]
+    assert sorted((float(s[0, 1]), float(s[0, 0]), float(s[1, 0])) for s in segments) == [
+        (0.5, 100.0, 400.0), (0.99, 150.0, 450.0)]
+    assert "Bands" in fig._suptitle.get_text()
+
+
+def test_unit_ecdf_two_neighbours_are_a_band_and_a_lone_one_a_bar():
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots()
+    nan = float("nan")
+    drawn = latency._draw_interval_sideways(ax, [0.5, 0.9, 0.95, 0.99], np.array([9.0, 9, 9, 9]),
+                                            np.array([8.0, 8, nan, nan]), np.array([10.0, 10, nan, nan]), "#123456")
+    assert drawn
+    assert sorted(set(np.round(bands(ax)[0].get_paths()[0].vertices[:, 1], 6))) == [0.5, 0.9]
+    assert not ax.containers
+    drawn = latency._draw_interval_sideways(ax, [0.5, 0.9, 0.95], np.array([9.0, 9, 9]),
+                                            np.array([nan, 8, nan]), np.array([nan, 10, nan]), "#123456")
+    assert drawn and [float(s[0, 1]) for s in ax.containers[0].lines[2][0].get_segments()] == [0.9]
+
+
+def test_unit_ecdf_nothing_known_draws_nothing():
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots()
+    nan = float("nan")
+    assert not latency._draw_interval_sideways(ax, [0.5, 0.9], np.array([9.0, 9]), np.array([nan, nan]),
+                                               np.array([nan, nan]), "k")
+    assert not bands(ax) and not ax.containers
+
+
+def _averages(means, lows=None, highs=None, config_method="t"):
+    empty = {f"{p}_{k}": np.nan for p in P for k in ("t_low", "t_high", "ci_low", "ci_high")}
+    record = {"strategy": "1a", "threads_blobshuffle": 1, **dict(zip(P, means)), **empty}
+    for p, low, high in zip(P, lows or [np.nan] * 7, highs or [np.nan] * 7):
+        record[f"{p}_{config_method}_low"], record[f"{p}_{config_method}_high"] = low, high
+    return pd.DataFrame([record])
+
+
+def test_spec_ecdf_limits(config):
+    means = (100, 200, 300, 400, 500, 600, 1100)
+    assert latency.ecdf_limits(_averages(means), config) == pytest.approx((50, 1150))
+
+
+def test_unit_ecdf_limits_use_interval_ends_and_stop_at_zero(config):
+    # Lowest drawn value is 0 (a low end of -50 is drawn at zero), highest is the upper end 1000.
+    means = (100, 200, 300, 400, 500, 600, 700)
+    lows, highs = [-50] + [np.nan] * 6, [np.nan] * 6 + [1000]
+    assert latency.ecdf_limits(_averages(means, lows, highs), config) == pytest.approx((0, 1050))
+    # Chosen method: resampled columns are used, t columns are not.
+    resampled = Config_with(config, "resampled")
+    assert latency.ecdf_limits(_averages(means, lows, highs), resampled) == pytest.approx((70, 730))
+    assert latency.ecdf_limits(_averages(means, lows, highs, "ci"), resampled) == pytest.approx((0, 1050))
+
+
+def test_unit_ecdf_limits_with_one_value_do_not_collapse(config):
+    left, right = latency.ecdf_limits(_averages((100,) * 7), config)
+    assert (left, right) == pytest.approx((95, 105))
+    assert latency.ecdf_limits(_averages((0,) * 7), config) == pytest.approx((0, 1))
+
+
+def test_unit_ecdf_figure_x_limits(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, ecdf_rows((100, 120, 130, 150, 200, 300, 1100)))
+    assert figures[ECDF].axes[0].get_xlim() == pytest.approx((50, 1150))
+
+
+def Config_with(config, method):
+    import dataclasses
+    return dataclasses.replace(config, ci_method=method)
+
+
+def test_spec_ecdf_lower_end_below_zero_drawn_at_zero_with_one_warning(tmp_path, monkeypatch, capsys):
+    rows = [row("1a", 1, f"{i + 1:02d}", (v,) * 7) for i, v in enumerate((100, 100, 400))]
+    _, folder, messages, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    found = [m for m in messages if m.startswith("ECDF latency low end below zero")]
+    assert len(found) == 7                                         # one per percentile of the group
+    assert found[3] == (f"ECDF latency low end below zero for {MB1}/1a/threads=1 at p99: "
+                        "drawn at zero, the table keeps the true value")
+    assert len(set(found)) == 7
+    vertices = bands(figures[ECDF].axes[0])[0].get_paths()[0].vertices
+    assert float(vertices[:, 0].min()) == 0
+    assert figures[ECDF].axes[0].get_xlim()[0] == 0
+    assert float(read_csv(folder / f"latency_{MB1}_avg.csv").p99_t_low[0]) == pytest.approx(-230.2653, abs=1e-3)
+
+
+def test_unit_ecdf_no_warning_when_low_end_is_not_below_zero(tmp_path, monkeypatch, capsys):
+    rows = [row("1a", 1, f"{i + 1:02d}", (v,) * 7) for i, v in enumerate((100, 100, 400))]
+    _, _, messages, _, _ = run(tmp_path, monkeypatch, capsys, rows, method="resampled")
+    assert not [m for m in messages if m.startswith("ECDF")]
+
+
+def test_unit_ecdf_zero_mean_is_drawn_at_zero(tmp_path, monkeypatch, capsys):
+    rows = ecdf_rows((0, 120, 130, 150, 200, 300, 900))
+    code, _, messages, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    assert code == 0 and figures[ECDF].axes[0].get_lines()[0].get_xdata()[0] == 0
+    assert figures[ECDF].axes[0].get_xlim()[0] == 0
+
+
+def test_unit_ecdf_all_zero_still_draws(tmp_path, monkeypatch, capsys):
+    rows = [row("1a", 1, f"{i + 1:02d}", (0,) * 7) for i in range(3)]
+    code, folder, _, _, _ = run(tmp_path, monkeypatch, capsys, rows)
+    assert code == 0 and (folder / f"{ECDF}.png").is_file()
+
+
+def test_unit_ecdf_formats_follow_config(tmp_path, monkeypatch, capsys):
+    _, folder, _, _, _ = run(tmp_path, monkeypatch, capsys, ecdf_rows(), formats=("png", "pdf"))
+    assert {f"{ECDF}.png", f"{ECDF}.pdf"} <= {p.name for p in folder.iterdir()}
+
+
+def test_integration_ecdf_is_saved_in_the_run_paths(tmp_path):
+    from src.config import Config
+    pd.DataFrame(ecdf_rows()).to_csv(tmp_path / "ledger.csv", index=False)
+    config = Config(tmp_path / "ledger.csv", tmp_path / "out", benchmarks=(MB1,), figsize=(5, 3), dpi=40)
+    names = [p.name for p in latency.run(config)]
+    assert names == [f"latency_{MB1}_r_all.csv", f"latency_{MB1}_avg.csv", f"latency_{MB1}_spectrum.png",
+                     f"latency_{MB1}_percentiles.png", f"{ECDF}.png"]
+
+
+def _drawn(fig):
+    """Everything a figure draws: line data and band vertices, per axes."""
+    return [([(l.get_xdata().tolist(), l.get_ydata().tolist()) for l in ax.get_lines()],
+             [b.get_paths()[0].vertices.tolist() for b in bands(ax)], ax.get_ylim(), ax.get_title())
+            for ax in fig.axes], fig._suptitle.get_text()
+
+
+def test_spec_other_outputs_unchanged(tmp_path, monkeypatch, capsys):
+    """Tables are byte-identical to what the table code alone writes, and the spectrum and percentile figures
+    draw the same data as a direct call of their renderers (the ECDF step adds a file, nothing else)."""
+    rows = group("base", 1, TEN) + group("1a", 1, TEN) + group("1a", 2, TEN)
+    code, folder, _, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    config = load_config(tmp_path / "default" / "config.yaml")
+    from src.utils import load_ledger, sorted_for_csv
+    observations, averages = latency.prepare(load_ledger(config.ledger, config.delimiter), config)
+    for name, table in ((f"latency_{MB1}_r_all.csv", observations), (f"latency_{MB1}_avg.csv", averages)):
+        expected = tmp_path / f"expected_{name}"
+        sorted_for_csv(table, config).to_csv(expected, index=False)
+        assert (folder / name).read_bytes() == expected.read_bytes()
+    strategies, threads = ["base", "1a"], [1, 2]
+    for stem, render in (("spectrum", latency.render_spectrum), ("percentiles", latency.render_percentiles)):
+        direct = render(averages, config, MB1, strategies=strategies, threads=threads)
+        assert _drawn(figures[f"latency_{MB1}_{stem}"]) == _drawn(direct)
+
+
+def test_unit_tables_have_the_same_columns_as_before(tmp_path, monkeypatch, capsys):
+    _, folder, _, _, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
+    columns = read_csv(folder / f"latency_{MB1}_avg.csv").columns.tolist()
+    assert len(columns) == 5 + 35 + 8 and not [c for c in columns if "ecdf" in c or "fraction" in c]
+    assert read_csv(folder / f"latency_{MB1}_r_all.csv").columns.tolist()[:4] == [
+        "benchmark_short", "strategy", "strategy_original", "threads_blobshuffle"]
+
+
+def test_unit_spectrum_and_percentiles_keep_their_data(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
+    spectrum = figures[f"latency_{MB1}_spectrum"].axes[0]
+    assert spectrum.get_yscale() == "log" and len(spectrum.get_lines()[0].get_ydata()) == 5
+    assert spectrum.get_ylabel() == "Latency (ns per op, log scale)"
+    percentiles = figures[f"latency_{MB1}_percentiles"].axes[0]
+    assert percentiles.get_yscale() == "log" and percentiles.get_ylabel() == "Latency (ns per op, log scale)"
+
+
+@pytest.mark.skipif(not RAW3.exists(), reason="docs/raw3.csv is not in this clone")
+def test_feature_ecdf_raw3(tmp_path):
+    (tmp_path / "config.yaml").write_text(yaml.safe_dump({
+        "input": {"path": str(RAW3)}, "output": {"directory": "out", "formats": ["png"]},
+        "strategies": {"exclude": ["2null"]}, "plot": {"figsize": [6, 3], "dpi": 40}}))
+    config = load_config(tmp_path / "config.yaml")
+    with pytest.warns(UserWarning):
+        paths = latency.run(config)
+    assert sorted(p.name for p in paths if p.name.endswith("_ecdf.png")) == [
+        f"latency_{MB1}_ecdf.png", f"latency_{MB2}_ecdf.png"]
+    assert all(p.stat().st_size > 0 for p in paths)
+
+
 # ------------------------------------------------------------------------ command, help, docs
 
 
@@ -543,7 +821,8 @@ def test_integration_help_lists_latency(capsys):
 
 def test_unit_readme_describes_it():
     text = re.sub(r"\s+", " ", (ROOT / "README.md").read_text())
-    for phrase in ("uv run latency", "latency_<benchmark>_spectrum", "latency_<benchmark>_percentiles", "alpha 0.3"):
+    for phrase in ("uv run latency", "latency_<benchmark>_spectrum", "latency_<benchmark>_percentiles",
+                   "latency_<benchmark>_ecdf", "alpha 0.3"):
         assert phrase in text
 
 
@@ -564,7 +843,7 @@ def test_feature_raw3(tmp_path):
     config = load_config(tmp_path / "config.yaml")
     with pytest.warns(UserWarning):
         paths = latency.run(config)
-    assert len(paths) == 8
+    assert len(paths) == 10
     table = pd.read_csv(next(p for p in paths if p.name == f"latency_{MB2}_avg.csv"), dtype={"strategy": str})
     # 8 strategies: base at N=1 and the 7 others at 5 thread counts.
     raw = pd.read_csv(RAW3, sep="\t", dtype=str, keep_default_na=False)
