@@ -77,8 +77,8 @@ Throughput requires `benchmark_short`, `mode`, `rerun`, `threads_blobshuffle`,
 numeric notation is accepted. Threads must be positive integral numbers, including
 spellings such as `2.0`. Scores must be nonnegative finite numbers. Units `ops/s`,
 `ops/ms`, `ops/us`, `ops/µs`, and `ops/μs` are converted to `ops/s` before the mean of reruns is taken.
-Other metrics are left untouched, so `stdev_agg_forks`, `stdevs`, `stdev_p99_est` and `p0` to `p100` in the
-per-rerun CSVs stay in the ledger's unit beside a `score` in ops/s. `score` in the GC tables and `mean_2a` and
+The throughput rows' spread columns `p0` to `p100`, `stdev_agg_forks`, `stdev_p99_est` and every element of
+the `stdevs` list take the same factor, so the per-rerun CSVs hold them in ops/s beside `score`. `score` in the GC tables and `mean_2a` and
 `mean_2b` in the comparison table are ops/s. Blank confidence bounds omit the relevant error
 bars with a warning; malformed nonblank values fail with row/column diagnostics.
 `source_row` is the ledger line (header is line 1, blank lines count). A data row with more

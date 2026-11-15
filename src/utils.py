@@ -147,6 +147,37 @@ def numeric(frame, column, *, optional=False):
     return values
 
 
+SPREAD_COLUMNS = ("p0", "p50", "p90", "p95", "p99", "p99_9", "p99_99", "p99_999", "p99_9999", "p100",
+                  "stdev_agg_forks", "stdev_p99_est")  # thrpt-row spread in the score's unit
+SPREAD_LIST = "stdevs"  # per-fork stdevs as a list, e.g. "[12.8, 5.4]"
+
+
+def _convert_spread(frame, factors):
+    """Put the thrpt rows' spread columns in ops/s, like `score`; blank stays blank, malformed fails."""
+    for column in SPREAD_COLUMNS:
+        if column in frame:
+            frame[column] = numeric(frame.assign(**{column: frame[column].fillna("")}), column, optional=True) * factors
+    if SPREAD_LIST not in frame:
+        return
+    converted, bad = [], []
+    for raw, factor, row in zip(frame[SPREAD_LIST].fillna("").astype(str).str.strip(), factors, frame["source_row"]):
+        if raw == "":
+            converted.append("")
+            continue
+        try:
+            values = json.loads(raw)
+            if not isinstance(values, list) or not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                                                       and np.isfinite(v) for v in values):
+                raise ValueError
+        except ValueError:
+            bad.append(row)
+            continue
+        converted.append(json.dumps([v * factor for v in values]))
+    if bad:
+        raise ValueError(f"Invalid {SPREAD_LIST} at ledger row(s) {bad}")
+    frame[SPREAD_LIST] = converted
+
+
 def normalize_throughput(frame, benchmarks, labels, *, include_bounds=True, exclude=()):
     """Select and validate throughput; do not require later-feature metrics."""
     required = {"strategy", "benchmark_short", "mode", "rerun", "threads_blobshuffle",
@@ -207,6 +238,7 @@ def normalize_throughput(frame, benchmarks, labels, *, include_bounds=True, excl
         frame[col] *= factors
         if (~np.isfinite(frame[col]) & frame[col].notna()).any():
             raise ValueError(f"Overflow normalizing {col}")
+    _convert_spread(frame, factors)
     frame["score_unit"] = "ops/s"
     if include_bounds:
         low, high = frame["score_confidence_low"], frame["score_confidence_high"]
