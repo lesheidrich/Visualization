@@ -228,9 +228,9 @@ def test_spec_positions_and_values(tmp_path, monkeypatch, capsys):
     _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
     ax = figures[f"latency_{MB1}_spectrum"].axes[0]
     line = ax.get_lines()[0]
-    assert line.get_xdata() == pytest.approx((0.30103, 1, 1.30103, 2, 3, 4), abs=1e-4)
-    assert line.get_ydata() == pytest.approx([2 * v for v in BASE_VALUES[:6]])     # mean of scales 1, 2, 3 is 2
-    assert [t.get_text() for t in ax.get_xticklabels()] == ["50", "90", "95", "99", "99.9", "99.99"]
+    assert line.get_xdata() == pytest.approx((0.30103, 1, 1.30103, 2, 3), abs=1e-4)
+    assert line.get_ydata() == pytest.approx([2 * v for v in BASE_VALUES[:5]])     # mean of scales 1, 2, 3 is 2
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["50", "90", "95", "99", "99.9"]
     assert ax.get_yscale() == "log" and ax.get_title() == "N = 1"
 
 
@@ -307,7 +307,7 @@ def test_spec_bands_follow_the_method(tmp_path, monkeypatch, capsys):
         assert ends[1.0] == pytest.approx((max(low, bottom), high), abs=1e-3)
         spectrum = figures[f"latency_{MB1}_spectrum"]
         assert title in spectrum._suptitle.get_text()
-        assert band_ends(bands(spectrum.axes[0])[0])[4.0] == pytest.approx((max(low, spectrum.axes[0].get_ylim()[0]), high), abs=1e-3)
+        assert band_ends(bands(spectrum.axes[0])[0])[3.0] == pytest.approx((max(low, spectrum.axes[0].get_ylim()[0]), high), abs=1e-3)
 
 
 def test_spec_no_interval_has_no_band_and_no_method_in_title(tmp_path, monkeypatch, capsys):
@@ -445,8 +445,8 @@ def test_spec_p100_stays_out_of_the_plot(tmp_path, monkeypatch, capsys):
             for i, v in enumerate((200, 200, 90000))]
     _, folder, messages, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
     ax = figures[f"latency_{MB1}_spectrum"].axes[0]
-    assert ax.get_ylim() == pytest.approx((80, 187.5))     # 100 / 1.25 and 150 * 1.25: no group's p100
-    assert len(ax.get_lines()[0].get_ydata()) == 6 and not bands(ax)
+    assert ax.get_ylim() == pytest.approx((80, 175))     # 100 / 1.25 and 140 * 1.25: no group's p99_99 or p100
+    assert len(ax.get_lines()[0].get_ydata()) == 5 and not bands(ax)
     assert not [m for m in messages if "p100" in m and "band" in m]
     table = read_csv(folder / f"latency_{MB1}_avg.csv").iloc[0]
     # 200, 200, 90000: mean 30133.33, SD = 89800 / sqrt(3), half = 4.302653 * 89800 / 3 = 128792.74
@@ -455,7 +455,7 @@ def test_spec_p100_stays_out_of_the_plot(tmp_path, monkeypatch, capsys):
     assert (float(table.p100_ci_low), float(table.p100_ci_high)) == (200, 90000)
 
 
-@pytest.mark.parametrize("column", ["p50", "p90", "p95", "p99", "p99_9", "p99_99"])
+@pytest.mark.parametrize("column", ["p50", "p90", "p95", "p99", "p99_9"])
 def test_spec_every_drawn_percentile_warns(config, column):
     empty = {f"{p}_{k}": np.nan for p in P for k in ("t_low", "t_high", "ci_low", "ci_high")}
     zero = pd.DataFrame([{"strategy": "1a", "threads_blobshuffle": 1, **{p: 1.0 for p in P}, column: 0.0, **empty}])
@@ -464,6 +464,45 @@ def test_spec_every_drawn_percentile_warns(config, column):
     low = pd.DataFrame([{"strategy": "1a", "threads_blobshuffle": 1, **{p: 1.0 for p in P}, **empty, f"{column}_t_low": -1.0}])
     with pytest.warns(UserWarning, match=f"at or below zero for {MB1}/1a/threads=1 at {column}:"):
         latency.warn_unplottable(low, MB1, config)
+
+
+def test_spec_spectrum_ends_at_99_9(tmp_path, monkeypatch, capsys):
+    _, _, _, figures, _ = run(tmp_path, monkeypatch, capsys, group("1a", 1, [1, 2, 3]))
+    ax = figures[f"latency_{MB1}_spectrum"].axes[0]
+    assert list(ax.get_xticks()) == pytest.approx([0.30103, 1, 1.30103, 2, 3], abs=1e-4)
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["50", "90", "95", "99", "99.9"]
+    assert tuple(latency.SPECTRUM) == ("p50", "p90", "p95", "p99", "p99_9")
+    assert max(max(line.get_xdata()) for line in ax.get_lines()) == pytest.approx(3)   # nothing at x = 4
+    assert ax.get_xlim()[1] < 4
+
+
+def test_spec_p99_99_stays_out_of_the_plot(tmp_path, monkeypatch, capsys):
+    rows = [row("1a", n, f"{i + 1:02d}", (100, 110, 120, 130, 140, v, 90000)) for n in (1, 2)
+            for i, v in enumerate((150, 150, 80000))]
+    _, folder, messages, figures, _ = run(tmp_path, monkeypatch, capsys, rows)
+    ax = figures[f"latency_{MB1}_spectrum"].axes[0]
+    assert ax.get_ylim() == pytest.approx((80, 175))     # a huge p99_99 does not raise the top
+    assert len(ax.get_lines()[0].get_ydata()) == 5 and not bands(ax)
+    assert not [m for m in messages if "p99_99" in m]
+    table = read_csv(folder / f"latency_{MB1}_avg.csv").iloc[0]
+    assert float(table.p99_99) == pytest.approx((150 + 150 + 80000) / 3, abs=0.01)
+    assert "p99_99_t_low" in table.index and "p99_99_ci_high" in table.index
+    per_rerun = read_csv(folder / f"latency_{MB1}_r_all.csv")
+    assert list(per_rerun.columns[per_rerun.columns.str.startswith("p")]) == list(P)
+
+
+def test_spec_p99_99_alone_gives_no_plot_warning(config):
+    empty = {f"{p}_{k}": np.nan for p in P for k in ("t_low", "t_high", "ci_low", "ci_high")}
+    averages = pd.DataFrame([{"strategy": "1a", "threads_blobshuffle": 1, **{p: 1.0 for p in P}, "p99_99": 0.0,
+                              **empty, "p99_99_t_low": -1.0, "p99_99_ci_low": -1.0}])
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        latency.warn_unplottable(averages, MB1, config)
+
+
+def test_unit_table_percentiles_keep_p99_99_in_order():
+    assert latency.PERCENTILES == ("p50", "p90", "p95", "p99", "p99_9", "p99_99", "p100")
 
 
 def test_spec_percentile_plot_limits_ignore_other_percentiles(tmp_path, monkeypatch, capsys):

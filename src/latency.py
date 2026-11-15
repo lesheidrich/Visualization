@@ -12,10 +12,10 @@ from .utils import (ALL_RERUNS_PART, AVERAGE_PART, PlainLogFormatter, file_names
                     validate_comparability, warn, warn_incomplete)
 
 
-SPECTRUM = {"p50": 0.5, "p90": 0.9, "p95": 0.95, "p99": 0.99, "p99_9": 0.999, "p99_99": 0.9999}
-PERCENTILES = (*SPECTRUM, "p100")
+SPECTRUM = {"p50": 0.5, "p90": 0.9, "p95": 0.95, "p99": 0.99, "p99_9": 0.999}  # What the spectrum plot draws.
+PERCENTILES = (*SPECTRUM, "p99_99", "p100")  # The tables hold these; p99_99 and p100 are not plotted.
 PANELS = ("p50", "p95", "p99")
-TICK_LABELS = ("50", "90", "95", "99", "99.9", "99.99")
+TICK_LABELS = ("50", "90", "95", "99", "99.9")
 X_POSITIONS = tuple(-math.log10(1 - fraction) for fraction in SPECTRUM.values())  # Minus log10 of (1 - fraction).
 UNIT = "ns/op"
 UNIT_FACTORS = {"ns/op": 1, "us/op": 1_000, "ms/op": 1_000_000, "s/op": 1_000_000_000}
@@ -146,7 +146,7 @@ def warn_unplottable(averages, benchmark, config):
     """Plot step: one warning per group and percentile the log axis cannot show as it is."""
     for _, row in averages.iterrows():
         name = f"{benchmark}/{row['strategy']}/threads={row['threads_blobshuffle']}"
-        for column in SPECTRUM:  # Every percentile a plot draws; p100 is in the tables only.
+        for column in SPECTRUM:  # Every percentile the spectrum draws; p99_99 and p100 are in the tables only.
             low = row[interval_columns(config.ci_method, column)[0]]
             if row[column] <= 0:
                 warn(f"Zero {column} mean left out of the log plot for {name}")
